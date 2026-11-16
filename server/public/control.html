@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control Room</title>
+  <meta name="theme-color" content="#181b21">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .layout { display: grid; gap: 16px; padding: 16px; grid-template-columns: minmax(0, 1fr) 420px; }
+    @media (max-width: 1100px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+    .section-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .section-head .count { margin-left: auto; }
+
+    /* Active alarms */
+    #alarms { display: grid; gap: 10px; }
+    .alarm { display: grid; grid-template-columns: 6px 1fr auto; gap: 12px; padding: 12px 14px 12px 0; overflow: hidden; }
+    .alarm .stripe { background: var(--muted); border-radius: 0 4px 4px 0; }
+    .alarm.critical .stripe { background: var(--danger); }
+    .alarm.high .stripe, .alarm.medium .stripe { background: var(--warn); }
+    .alarm.low .stripe { background: var(--info); }
+    .alarm .title { font-weight: 650; font-size: 16px; }
+    .alarm .meta { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .alarm .actions { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+    .alarm.acked { opacity: .65; }
+    @media (max-width: 600px) {
+      .layout { padding: 12px; }
+      .alarm { grid-template-columns: 6px minmax(0, 1fr); }
+      .alarm .actions { grid-column: 2; flex-direction: row; flex-wrap: wrap; justify-content: flex-start; }
+      #helmets { grid-template-columns: 1fr; }
+    }
+    .empty { padding: 22px; text-align: center; color: var(--muted); }
+
+    /* Helmet cards */
+    #helmets { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .helmet { padding: 14px; display: grid; gap: 10px; }
+    .helmet.offline { opacity: .6; }
+    .helmet-head { display: flex; align-items: center; gap: 8px; }
+    .helmet-head .who { margin-right: auto; }
+    .helmet-head .name { font-weight: 650; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .metric { background: var(--surface-2); border-radius: 9px; padding: 8px; }
+    .metric .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .metric .v { font-size: 18px; font-weight: 650; }
+    .metric .v small { font-size: 12px; font-weight: 500; color: var(--muted); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 22px; }
+    .helmet-foot { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+    .helmet-foot .btn { margin-left: auto; }
+
+    #map { height: 340px; border-radius: var(--radius); }
+    .map-note { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; position: sticky; top: 0; background: var(--surface); }
+    .log-wrap { max-height: 420px; overflow: auto; }
+    .side { display: grid; gap: 16px; align-content: start; grid-template-columns: minmax(0, 1fr); }
+    .side .card { padding: 14px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icons/icon-192.png" alt="">
+      <h1>Control Room</h1>
+    </div>
+    <span class="conn"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting…</span></span>
+    <button class="btn small" id="btn-sound">🔊 Sound: on</button>
+    <button class="btn small" id="btn-push">🔔 Enable notifications</button>
+    <button class="btn small" id="btn-logout">Sign out</button>
+  </header>
+  <div class="banner hidden" id="sound-banner">
+    Click anywhere to enable alarm sound (browser rule).
+    <button class="btn small" id="btn-unlock">Enable sound</button>
+  </div>
+
+  <main class="layout">
+    <div style="display:grid;gap:16px;align-content:start">
+      <section>
+        <div class="section-head">
+          <h2>Active alarms</h2>
+          <span class="badge count" id="alarm-count">0</span>
+        </div>
+        <div id="alarms"></div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Helmets</h2>
+          <span class="badge count" id="online-count">0 online</span>
+        </div>
+        <div id="helmets"></div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="card">
+        <div class="section-head"><h2>Location map</h2></div>
+        <div id="map"></div>
+        <div class="map-note">The map background needs internet. Positions only appear when the helmet GPS has a fix.</div>
+      </section>
+      <section class="card">
+        <div class="section-head"><h2>Alarm history</h2></div>
+        <div class="log-wrap">
+          <table>
+            <thead><tr><th>Time</th><th>Helmet</th><th>Alarm</th><th>Status</th></tr></thead>
+            <tbody id="log"></tbody>
+          </table>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script type="module" src="/js/control.js"></script>
+</body>
+</html>

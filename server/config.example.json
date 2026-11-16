@@ -1,0 +1,22 @@
+{
+  "mqttPort": 1883,
+  "httpsPort": 8443,
+  "httpPort": 8090,
+  "localPreviewPort": 8091,
+
+  "controlRoomPassword": "ganti-password-control-room",
+
+  "publicHosts": [],
+
+  "vapidSubject": "mailto:admin@example.com",
+
+  "offlineAfterSeconds": 20,
+  "keepTelemetryDays": 30,
+
+  "mqttAdmin": { "username": "admin", "password": "ganti-password-admin" },
+
+  "helmets": {
+    "H001": { "name": "Helm 01", "worker": "Pekerja 1", "mqttPassword": "ganti_password_mqtt", "pin": "1234" },
+    "H002": { "name": "Helm 02", "worker": "Pekerja 2", "mqttPassword": "ganti_password_mqtt2", "pin": "5678" }
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+# Database, local CA / certificate keys and VAPID keys: never share
+data/
+# Contains passwords
+config.json

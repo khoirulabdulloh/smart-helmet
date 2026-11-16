@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My Helmet</title>
+  <meta name="theme-color" content="#e8730c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    main { max-width: 560px; margin: 0 auto; padding: 16px; display: grid; gap: 14px; }
+    .status {
+      padding: 22px 18px; border-radius: 16px; text-align: center;
+      background: var(--ok-bg); color: var(--ok);
+    }
+    .status.high { background: var(--warn-bg); color: var(--warn); }
+    .status.critical { background: var(--danger); color: #fff; }
+    .status.offline { background: var(--surface-2); color: var(--muted); }
+    .status .big { font-size: 28px; font-weight: 750; letter-spacing: .01em; }
+    .status .sub { margin-top: 4px; font-size: 15px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tile { padding: 14px; }
+    .tile .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .tile .v { font-size: 30px; font-weight: 700; line-height: 1.15; margin-top: 4px; }
+    .tile .v small { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .tile .note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .alarm-item { padding: 12px 14px; display: grid; gap: 4px; border-left: 5px solid var(--warn); }
+    .alarm-item.critical { border-left-color: var(--danger); }
+    .alarm-item.low { border-left-color: var(--info); }
+    .alarm-item .t { font-weight: 650; }
+    .alarm-item .d { font-size: 14px; color: var(--muted); }
+    .setup { padding: 14px; display: grid; gap: 10px; }
+    .setup p { margin: 0; font-size: 14px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/icons/icon-192.png" alt="">
+      <div>
+        <h1 id="title">My helmet</h1>
+        <div class="muted" style="font-size:13px" id="subtitle"></div>
+      </div>
+    </div>
+    <span class="conn"><span class="dot" id="conn-dot"></span></span>
+    <button class="btn small" id="btn-logout">Sign out</button>
+  </header>
+  <div class="banner hidden" id="sound-banner">
+    Tap to enable alarm sound.
+    <button class="btn small" id="btn-unlock">Enable</button>
+  </div>
+
+  <main>
+    <section class="status offline" id="status" aria-live="assertive">
+      <div class="big" id="status-big">Connecting…</div>
+      <div class="sub" id="status-sub"></div>
+    </section>
+
+    <section id="alarm-list" style="display:grid;gap:10px"></section>
+
+    <section class="grid">
+      <div class="card tile"><div class="k">Heart rate</div><div class="v num" id="bpm">—</div><div class="note" id="vital-note"></div></div>
+      <div class="card tile"><div class="k">Oxygen (SpO2)</div><div class="v num" id="spo2">—</div></div>
+      <div class="card tile"><div class="k">Temperature</div><div class="v num" id="temp">—</div><div class="note" id="hi"></div></div>
+      <div class="card tile"><div class="k">Gas / smoke</div><div class="v" id="gas">—</div></div>
+      <div class="card tile"><div class="k">Helmet battery</div><div class="v num" id="bat-h">—</div></div>
+      <div class="card tile"><div class="k">Watch battery</div><div class="v num" id="bat-w">—</div></div>
+    </section>
+
+    <section class="card setup" id="push-card">
+      <h2>Alarm notifications</h2>
+      <p id="push-text">Turn this on so alarms still appear when the app is closed.</p>
+      <button class="btn primary" id="btn-push">Enable notifications</button>
+      <p id="install-hint">Tip: choose <b>Add to Home Screen</b> / <b>Install app</b> in the browser menu so this web app opens like a regular app.</p>
+    </section>
+
+    <p class="muted" style="font-size:13px;text-align:center" id="last-seen"></p>
+  </main>
+
+  <script type="module" src="/js/worker.js"></script>
+</body>
+</html>

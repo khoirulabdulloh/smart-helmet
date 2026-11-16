@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install Certificate</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    main { max-width: 620px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 14px; }
+    .card { padding: 16px 18px; }
+    ol { margin: 8px 0 0; padding-left: 20px; }
+    li { margin: 6px 0; }
+    code { background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Smart Safety Helmet: install the certificate</h1>
+    <p class="muted">Do this <b>once</b> on each phone/PC. The certificate makes the browser trust the local Control Room server so alarm notifications can be used.</p>
+
+    <a class="btn primary" href="/ca.crt" style="height:46px">1. Download the certificate (SmartSafetyHelmet-CA.crt)</a>
+
+    <section class="card">
+      <h2>Android</h2>
+      <ol>
+        <li>Open <b>Settings → Security &amp; privacy → More security settings → Encryption &amp; credentials → Install a certificate → CA certificate</b> (menu names vary slightly by phone brand).</li>
+        <li>Choose the downloaded <code>SmartSafetyHelmet-CA.crt</code> and confirm.</li>
+        <li>Close and reopen Chrome.</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>iPhone</h2>
+      <ol>
+        <li>Open this page in <b>Safari</b>, download the certificate and tap <b>Allow</b>.</li>
+        <li><b>Settings → Profile Downloaded → Install</b>.</li>
+        <li><b>Settings → General → About → Certificate Trust Settings</b>, then switch on <i>Smart Safety Helmet Local CA</i>.</li>
+        <li>On iPhone, notifications only work after the web app is added to the <b>Home Screen</b> (iOS 16.4 or later).</li>
+      </ol>
+    </section>
+
+    <section class="card">
+      <h2>Windows (Control Room PC)</h2>
+      <ol>
+        <li>Double-click the certificate file, then choose <b>Install Certificate → Local Machine</b>.</li>
+        <li>Choose <b>Place all certificates in the following store → Trusted Root Certification Authorities</b>.</li>
+        <li>Close and reopen the browser.</li>
+      </ol>
+    </section>
+
+    <a class="btn" id="go" href="#" style="height:46px">2. Open the app (https)</a>
+    <p class="muted" style="font-size:13px">Push notifications are delivered through the browser vendor's push service (Google/Apple), so the server PC and the phones need internet access for notifications while the app is closed. Without internet, alarms still show and sound while the app is open.</p>
+  </main>
+  <script>
+    // Default HTTPS port 8443 (change here if httpsPort in config.json is changed)
+    document.getElementById('go').href = 'https://' + location.hostname + ':8443/'
+  </script>
+</body>
+</html>

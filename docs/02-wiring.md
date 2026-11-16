@@ -1,0 +1,210 @@
+# Wiring — Smart Safety Helmet
+
+Document version: 0.2 (draft) · Date: 2026-11-11
+
+> **Important:** the helmet pins below follow Espressif's **ESP32-C5-DevKitC-1** pinout, which the documentation says matches the Waveshare ESP32-C5-WIFI6-KIT. Check them against the **silkscreen on your board** before soldering. All ESP32 GPIO logic is **3.3 V — never feed 5 V into a GPIO pin**.
+
+---
+
+## 1. Helmet — Waveshare ESP32-C5-WIFI6-KIT-N16R8
+
+**Full wiring diagram:** [04-helmet-wiring-diagram.svg](04-helmet-wiring-diagram.svg) (open in a browser; prints on A4/A3 landscape).
+
+![Helmet wiring diagram](04-helmet-wiring-diagram.svg)
+
+### 1.1 Pin map
+
+| GPIO | ESP32 function | Connected to | Notes |
+|---|---|---|---|
+| **GPIO8** | I2C SDA | MPU6050 SDA | |
+| **GPIO9** | I2C SCL | MPU6050 SCL | |
+| **GPIO1** | Interrupt input | MPU6050 INT | Optional (see note C) |
+| **GPIO6** | ADC1_CH5 | MQ-2 AO **through a voltage divider** | Divider is mandatory |
+| **GPIO5** | ADC1_CH4 | Battery voltage divider | Only if the board has no battery sense (note B) |
+| **GPIO23** | Digital I/O | DHT11 DATA | 10 kΩ pull-up to 3.3 V (usually already on 3-pin modules) |
+| **GPIO24** | UART1 RX | ATGM336H **TX** | Crossed: module TX → ESP RX |
+| **GPIO4** | UART1 TX | ATGM336H **RX** | Crossed: module RX ← ESP TX |
+| **GPIO10** | Digital output | Buzzer transistor base (through 1 kΩ) | |
+| GPIO27 | — | Onboard RGB LED | Already on the board, used as status LED |
+
+**Pins deliberately NOT used:**
+
+| Pin | Reason |
+|---|---|
+| GPIO2, 3, 7, 25, 26, 28 (and 27) | *Strapping pins*: their level at boot selects the boot mode. An external load can stop the board from booting. |
+| GPIO11, 12 | UART0 (serial log/debug) |
+| GPIO13, 14 | USB D−/D+ (USB-C port for uploading) |
+| GPIO15 | Used by PSRAM on the N16R8 variant |
+
+### 1.2 Power diagram
+
+```
+                      ┌──────────── MAIN SWITCH (SPST) ─────────────┐
+ LiPo 3.7V 3000mAh ───┤ (+)                                          │
+   (+) red            └──────┬──────────────────────────────────────┘
+                             │
+             ┌───────────────┴────────────────┐
+             ▼                                ▼
+   MX1.25 battery connector         Step-up (MT3608 / 5V module)
+   Waveshare ESP32-C5                VIN+            VOUT+ ──► 5V RAIL
+             │                       VIN−            VOUT−      ├──► MQ-2 VCC
+             │                                                   └──► Buzzer (+)
+             ├──► 3V3 pin ──► DHT11 VCC, MPU6050 VCC, ATGM336H VCC
+             │
+ LiPo (−) black ──► COMMON GND: board, step-up VIN−/VOUT−, all sensors, transistor emitter
+```
+
+- **Set the step-up to 5.0 V with a multimeter BEFORE connecting the MQ-2.** MT3608 modules often ship with an output far above 5 V.
+- **All grounds must be connected together.** Without a common ground the MQ-2 ADC reading is invalid.
+- The **main switch** disconnects the battery from both the board and the step-up, so the MQ-2 (~240 mA) does not drain the battery while the helmet is stored.
+- **Charging:** the battery charges through the board's USB-C. Because the switch sits between battery and board, **the switch must be ON while charging**.
+- To feed both the step-up and the MX1.25 connector from the battery, make a Y-cable from the battery with a 2-pin MX1.25 plug. **Check the board connector's polarity** before plugging in: JST/MX battery leads are not standardised.
+
+### 1.3 MQ-2 (gas)
+
+```
+ 5V RAIL ──────────► MQ-2 VCC
+ GND ──────────────► MQ-2 GND
+ MQ-2 AO ──[R1 10kΩ]──┬──► GPIO6 (ADC)
+                      │
+                   [R2 18kΩ]
+                      │
+                     GND
+ MQ-2 DO ── not used
+```
+
+- Voltage at GPIO6 = AO × 18k / (10k + 18k) → 5.0 V becomes **about 3.2 V**, safe for the ESP32.
+- Add a **100 nF** capacitor from GPIO6 to GND to reduce noise (optional, recommended).
+- The firmware multiplies the ADC value back (× 28/18) to get the real AO voltage.
+
+### 1.4 MPU6050 (GY-521)
+
+| GY-521 | Connect to |
+|---|---|
+| VCC | 3V3 |
+| GND | GND |
+| SCL | GPIO9 |
+| SDA | GPIO8 |
+| INT | GPIO1 (optional) |
+| AD0 | GND (or leave open; I2C address = 0x68) |
+| XDA, XCL | not used |
+
+The GY-521 module has its own regulator and I2C pull-ups, so it is safe at 3.3 V.
+
+### 1.5 DHT11
+
+| DHT11 (3-pin module) | Connect to |
+|---|---|
+| VCC (+) | 3V3 |
+| DATA (out) | GPIO23 |
+| GND (−) | GND |
+
+For a bare 4-pin DHT11: add a **10 kΩ resistor from DATA to 3V3** and leave pin 3 unconnected.
+
+### 1.6 ATGM336H (GPS + BDS)
+
+| ATGM336H | Connect to |
+|---|---|
+| VCC | 3V3 |
+| GND | GND |
+| TX | GPIO24 (ESP RX) |
+| RX | GPIO4 (ESP TX) |
+| PPS | not used |
+
+- Default **9600 baud**, NMEA output.
+- The ceramic/active antenna must face up (the sky). The first fix takes about 30 s or more outdoors.
+
+### 1.7 Buzzer
+
+An **active** buzzer (has its own oscillator and sounds with plain DC), powered from 5 V for more volume and switched by an NPN transistor because a GPIO cannot supply the buzzer current.
+
+```
+ 5V RAIL ──┬─────────► Buzzer (+)
+           │              Buzzer (−) ──┐
+           └──|◄|── D1 1N4148 ─────────┤   (cathode to 5V, anode to collector)
+                                       │
+                                 C (collector)
+ GPIO10 ──[R3 1kΩ]──► B (base)   Q1 S8050 / 2N2222 (NPN)
+                                 E (emitter)
+                                       │
+                                      GND
+```
+
+- **D1** protects the transistor from the buzzer coil's reverse voltage spike.
+- GPIO10 HIGH = buzzer on.
+
+### 1.8 Battery sense (if needed)
+
+```
+ Battery (+) (after switch) ──[R4 100kΩ]──┬──► GPIO5 (ADC)
+                                          │
+                                      [R5 100kΩ]   ║ C 100nF to GND
+                                          │
+                                         GND
+```
+
+- 4.2 V (full) becomes 2.1 V at GPIO5. Leakage about 20 µA.
+- Firmware: battery voltage = ADC voltage × 2.
+
+### 1.9 Hardware checks (on the Waveshare schematic)
+
+- **A. MX1.25 battery connector polarity:** check the +/− marking on the board.
+- **B. Onboard battery sense:** if the board already has a battery divider to a GPIO, skip circuit 1.8; GPIO5 becomes a spare pin.
+- **C. 32 kHz crystal:** GPIO0/GPIO1 double as 32 kHz crystal pins. If the board fits a 32 kHz crystal, **do not use GPIO1**. The MPU6050 INT may stay unconnected because the firmware polls the MPU6050.
+- **D. Board 5V pin:** on battery alone the board's 5V pin is probably dead. The MQ-2 and buzzer **must** be powered from the step-up, not from the board's 5V pin.
+
+---
+
+## 2. Wrist Device — Waveshare ESP32-S3-Touch-AMOLED-1.8
+
+The AMOLED display, touch, IMU, RTC, PMU and IO expander are **built into the board**. The only external part is the **MAX30102**.
+
+### 2.1 Internal board pins (do not use for other parts)
+
+| GPIO | Internal function |
+|---|---|
+| GPIO4–7, GPIO11, GPIO12 | AMOLED display (QSPI) |
+| GPIO15 (SDA), GPIO14 (SCL) | Internal I2C bus: touch, IMU QMI8658, RTC, PMU AXP2101, IO expander TCA9554 (0x20) |
+| GPIO21 | Touch interrupt |
+| GPIO1–3 | microSD slot |
+| GPIO8–10, 16, 45, 46 | ES8311 audio |
+| GPIO0 | BOOT button |
+
+Source: `pin_config.h` in Waveshare's official Arduino examples (repo `waveshareteam/ESP32-S3-Touch-AMOLED-1.8`) and the official BSP. The Arduino core's board definition lists SDA/SCL the other way round (SDA 14, SCL 15); the Waveshare BSP is authoritative.
+
+**Two hardware revisions:** the original uses an SH8601 display + FT3168 touch (0x38); V2 uses a CO5300 + CST820 touch (0x15). **The board in this project is V2** (detected over serial on 2026-11-11).
+
+### 2.2 MAX30102
+
+The MAX30102 connects to the **same I2C bus** through the board's external I2C pads.
+
+| MAX30102 | Connect to |
+|---|---|
+| VIN | 3V3 |
+| GND | GND |
+| SDA | SDA (GPIO15), board I2C pad |
+| SCL | SCL (GPIO14), board I2C pad |
+| INT | not used (the firmware polls the sensor FIFO) |
+
+- MAX30102 I2C address = **0x57**; it does not clash with the board's internal devices (confirmed on the real board).
+- **Cheap purple modules:** many MAX30102 modules pull the I2C lines up to 1.8 V. If I2C reads fail or are unstable, remove the module's pull-up resistors (the board bus already has pull-ups to 3.3 V).
+- **Placement:** sensor against the skin on the underside of the wrist, strap snug, shielded from outside light (a black ring around the sensor).
+
+### 2.3 Power
+
+The LiPo battery plugs into the onboard battery connector. Charging and battery percentage are handled by the AXP2101 on the board.
+
+---
+
+## 3. Recommended Assembly and Test Order
+
+1. Set the step-up to **5.0 V** (no load) and measure it with a multimeter.
+2. Wire power: battery → switch → board + step-up. Measure 3.3 V and 5 V.
+3. Add and test one part at a time, with a simple test sketch for each:
+   1. MPU6050 → I2C scanner finds 0x68.
+   2. DHT11 → temperature and humidity read correctly.
+   3. ATGM336H → NMEA sentences appear on serial (test outdoors).
+   4. MQ-2 → check the voltage on GPIO6 **never exceeds 3.3 V** before connecting, then read the ADC.
+   5. Buzzer → sounds when GPIO10 is HIGH.
+4. Wrist device: the Safety Helmet app's diagnostics show the MAX30102 (0x57) as detected.
+5. Test ESP-NOW helmet ↔ wrist, then Wi-Fi + MQTT to the local server.

@@ -1,0 +1,144 @@
+// =============================================================================
+//  Smart Safety Helmet — helmet firmware
+//  Board : Waveshare ESP32-C5-WIFI6-KIT-N16R8 (Arduino core esp32 >= 3.3)
+//  Role  : reads the helmet sensors, receives vitals/SOS from the wrist (ESP-NOW),
+//          evaluates alarms, and sends everything to the local server (MQTT).
+//
+//  Task layout (ESP32-C5 is single core, FreeRTOS schedules by priority):
+//    sensorTask (priority 3, 100 Hz): MPU6050 + fall detection, MQ-2, DHT11, GPS,
+//                                     battery, alarm engine, buzzer
+//    loop()     (priority 1)        : ESP-NOW, Wi-Fi/MQTT, status LED, serial commands
+//  So fall detection and the buzzer keep running even when MQTT is stuck.
+// =============================================================================
+#include <Arduino.h>
+#include <time.h>
+#include "config.h"
+#include "app_state.h"
+#include "sensors.h"
+#include "alarms.h"
+#include "espnow_link.h"
+#include "mqtt_link.h"
+#include "wifi_manager.h"
+
+HelmetState       g_state;
+SemaphoreHandle_t g_stateMutex = nullptr;
+QueueHandle_t     g_alarmQueue = nullptr;
+
+uint32_t currentEpoch() {
+  time_t t = time(nullptr);
+  return t > 1700000000 ? (uint32_t)t : 0;   // before NTP sync, time() is small
+}
+
+// ------------------------------------------------------------ Sensor task --
+static void sensorTask(void *) {
+  TickType_t lastWake = xTaskGetTickCount();
+  uint32_t nextAlarmEval = 0;
+  for (;;) {
+    uint32_t now = millis();
+    FallEvent evt = sensorsUpdate(now);
+    if (evt.type != FALL_EVT_NONE) alarmsHandleFallEvent(evt, now);
+    if (now >= nextAlarmEval) {
+      nextAlarmEval = now + 100;
+      alarmsUpdate(now);
+    }
+    buzzerUpdate(now);
+    vTaskDelayUntil(&lastWake, pdMS_TO_TICKS(10));
+  }
+}
+
+// --------------------------------------------------------------- Status LED --
+//  blinking red = alarm / suspected fall, yellow = gas sensor warming up,
+//  blinking blue = not connected to Wi-Fi/MQTT, slow purple = Wi-Fi setup mode,
+//  green = normal
+static void ledUpdate(uint32_t now) {
+  HelmetState s;
+  { StateLock lock; s = g_state; }
+  bool blink = (now / 250) % 2;
+  const uint8_t B = 24;   // low brightness to save power
+  if (s.activeAlarms > 0 || s.fallPending) rgbLedWrite(PIN_RGB_LED, blink ? B : 0, 0, 0);
+  else if (wifiManagerInSetup())           rgbLedWrite(PIN_RGB_LED, (now / 1000) % 2 ? B : 0, 0, (now / 1000) % 2 ? B : 0);
+  else if (!s.mqttConnected)               rgbLedWrite(PIN_RGB_LED, 0, 0, blink ? B : 0);
+  else if (s.gasLevel == GAS_WARMUP)       rgbLedWrite(PIN_RGB_LED, B, B / 2, 0);
+  else                                     rgbLedWrite(PIN_RGB_LED, 0, B, 0);
+}
+
+// -------------------------------------------------------- Serial commands -
+//  info | cal (gas calibration) | ack | sos (test SOS) | buzz
+//  wifi (show Wi-Fi settings) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
+static void printInfo() {
+  HelmetState s;
+  { StateLock lock; s = g_state; }
+  Serial.println("------------------------------------------------");
+  wifiManagerPrint();
+  Serial.printf("WiFi %s  MQTT %s  RSSI %d\n", s.wifiConnected ? "OK" : "--",
+                s.mqttConnected ? "OK" : "--", s.rssi);
+  Serial.printf("Temp %.1f C  Humidity %.0f %%  Heat index %.1f C\n", s.tempC, s.humidity, s.heatIndexC);
+  Serial.printf("Gas %u mV  ratio %.3f  R0 %.3f  level %d\n", s.gasRawMv, s.gasRatio,
+                sensorsGasR0(), s.gasLevel);
+  Serial.printf("GPS fix %d  sat %u  %.6f, %.6f\n", s.gpsFix, s.sats, s.lat, s.lon);
+  Serial.printf("Battery %.2f V (%u %%)  MPU %s\n", s.batteryV, s.batteryPct,
+                sensorsMpuOk() ? "OK" : "ERROR");
+  Serial.printf("Wrist %s  BPM %u  SpO2 %u  flags 0x%02X  bat %u\n",
+                s.wristLink ? "OK" : "--", s.bpm, s.spo2, s.vitalFlags, s.wristBattery);
+  Serial.printf("Active alarms %u  suspected fall %d\n", s.activeAlarms, s.fallPending);
+  Serial.println("------------------------------------------------");
+}
+
+static void handleSerial() {
+  static String line;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c != '\n' && c != '\r') { if (line.length() < 32) line += c; continue; }
+    line.trim();
+    if (line == "info") printInfo();
+    else if (line == "cal") { sensorsRequestGasCalibration(); Serial.println("[GAS] calibration started (10 s)"); }
+    else if (line == "ack") { StateLock l; g_state.ackRequest = true; }
+    else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
+    else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
+    else if (line == "wifi") wifiManagerPrint();
+    else if (line == "setup") wifiManagerEnterSetup();
+    else if (line == "wifireset") wifiManagerForget();
+    else if (line.length()) Serial.println("Commands: info | cal | ack | sos | buzz | wifi | setup | wifireset");
+    line = "";
+  }
+}
+
+// ------------------------------------------------------------------ Setup --
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+  Serial.println("\n=== Smart Safety Helmet " HELMET_ID " ===");
+
+  g_stateMutex = xSemaphoreCreateMutex();
+  g_alarmQueue = xQueueCreate(24, sizeof(AlarmEvent));
+
+  rgbLedWrite(PIN_RGB_LED, 0, 0, 24);
+  alarmsBegin();
+  sensorsBegin();
+  networkBegin();     // Wi-Fi must start before ESP-NOW
+  espnowBegin();
+
+  buzzerBeep(1);      // power-on beep
+  xTaskCreate(sensorTask, "sensors", 6144, nullptr, 3, nullptr);
+}
+
+// ------------------------------------------------------------------- Loop --
+void loop() {
+  uint32_t now = millis();
+
+  espnowProcess(now);
+
+  AlarmEvent e;
+  while (xQueueReceive(g_alarmQueue, &e, 0) == pdTRUE) {
+    espnowSendAlert(e);                    // show on the wrist screen
+    if (e.toServer) mqttEnqueueAlarm(e);   // send to the Control Room & phones
+  }
+
+  networkLoop(now);
+
+  static uint32_t nextLed = 0;
+  if (now >= nextLed) { nextLed = now + 100; ledUpdate(now); }
+
+  handleSerial();
+  delay(5);
+}

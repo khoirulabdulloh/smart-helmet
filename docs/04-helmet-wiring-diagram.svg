@@ -1,0 +1,291 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1140" width="1500" height="1140" font-family="Segoe UI, Arial, sans-serif">
+  <title>Smart Safety Helmet — helmet wiring diagram</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#111827"/>
+    </marker>
+    <style>
+      .box { fill:#f3f4f6; stroke:#374151; stroke-width:1.5 }
+      .frame { fill:#fafafa; stroke:#9ca3af; stroke-width:1.2; stroke-dasharray:6 4 }
+      .ttl { font-size:15px; font-weight:700; fill:#111827 }
+      .sub { font-size:12px; fill:#4b5563 }
+      .pin { font-size:12px; fill:#111827 }
+      .lbl { font-size:12px; fill:#111827 }
+      .note { font-size:13px; fill:#111827 }
+      .muted { font-size:12px; fill:#6b7280 }
+      .w { fill:none; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+      .sym { fill:none; stroke:#111827; stroke-width:2; stroke-linejoin:round; stroke-linecap:round }
+      .bp-used { font-size:12px; font-weight:700; fill:#ffffff }
+      .bp { font-size:12px; fill:#d1d5db }
+      .bp-no { font-size:12px; fill:#6b7280 }
+      .tagt { font-size:11px; font-weight:700; fill:#ffffff }
+    </style>
+  </defs>
+
+  <rect x="0" y="0" width="1500" height="1140" fill="#ffffff"/>
+
+  <!-- ============================== Title ============================== -->
+  <text x="40" y="48" font-size="26" font-weight="700" fill="#111827">Smart Safety Helmet — helmet wiring diagram</text>
+  <text x="40" y="76" class="sub" font-size="14">Waveshare ESP32-C5-WIFI6-KIT-N16R8 · v0.3 · 2026-11-12 · pins follow ESP32-C5-DevKitC-1: check them against the board silkscreen before soldering</text>
+
+  <!-- ============================== Board ============================== -->
+  <rect x="715" y="132" width="70" height="26" rx="5" fill="#9ca3af" stroke="#4b5563"/>
+  <text x="750" y="149" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">USB-C</text>
+  <rect x="600" y="150" width="300" height="560" rx="14" fill="#1f2937" stroke="#111827" stroke-width="2"/>
+  <text x="750" y="182" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">ESP32-C5-WIFI6-KIT</text>
+  <text x="750" y="200" text-anchor="middle" font-size="12" fill="#d1d5db">N16R8 · USB via CH343</text>
+  <text x="612" y="218" font-size="11" font-weight="700" fill="#9ca3af">J1</text>
+  <text x="888" y="218" text-anchor="end" font-size="11" font-weight="700" fill="#9ca3af">J3</text>
+  <text x="750" y="690" text-anchor="middle" font-size="11" fill="#9ca3af">all GPIO = 3.3 V logic</text>
+
+  <!-- J1 (left header), y = 230 + 28·i -->
+  <g>
+    <circle cx="600" cy="230" r="5" fill="#ea580c"/><text x="612" y="234" class="bp-used">3V3</text>
+    <circle cx="600" cy="258" r="5" fill="#6b7280"/><text x="612" y="262" class="bp-no">RST</text>
+    <circle cx="600" cy="286" r="5" fill="#6b7280"/><text x="612" y="290" class="bp-no">GPIO2 · strap</text>
+    <circle cx="600" cy="314" r="5" fill="#6b7280"/><text x="612" y="318" class="bp-no">GPIO3 · strap</text>
+    <circle cx="600" cy="342" r="5" fill="#9ca3af"/><text x="612" y="346" class="bp">GPIO0</text>
+    <circle cx="600" cy="370" r="5" fill="#111827" stroke="#d1d5db" stroke-dasharray="2 2"/><text x="612" y="374" class="bp">GPIO1 · INT (opt.)</text>
+    <circle cx="600" cy="398" r="5" fill="#0891b2"/><text x="612" y="402" class="bp-used">GPIO6 · MQ-2 AO</text>
+    <circle cx="600" cy="426" r="5" fill="#6b7280"/><text x="612" y="430" class="bp-no">GPIO7 · strap</text>
+    <circle cx="600" cy="454" r="5" fill="#2563eb"/><text x="612" y="458" class="bp-used">GPIO8 · SDA</text>
+    <circle cx="600" cy="482" r="5" fill="#d97706"/><text x="612" y="486" class="bp-used">GPIO9 · SCL</text>
+    <circle cx="600" cy="510" r="5" fill="#db2777"/><text x="612" y="514" class="bp-used">GPIO10 · BUZZER</text>
+    <circle cx="600" cy="538" r="5" fill="#6b7280"/><text x="612" y="542" class="bp-no">GPIO26 · strap</text>
+    <circle cx="600" cy="566" r="5" fill="#6b7280"/><text x="612" y="570" class="bp-no">GPIO25 · strap</text>
+    <circle cx="600" cy="594" r="5" fill="#6b7280"/><text x="612" y="598" class="bp-no">5V · USB only, not used</text>
+    <circle cx="600" cy="622" r="5" fill="#9ca3af"/><text x="612" y="626" class="bp">GND</text>
+    <circle cx="600" cy="650" r="5" fill="#6b7280"/><text x="612" y="654" class="bp-no">NC</text>
+  </g>
+
+  <!-- J3 (right header) -->
+  <g>
+    <circle cx="900" cy="230" r="5" fill="#111827" stroke="#ffffff"/><text x="888" y="234" text-anchor="end" class="bp-used">GND</text>
+    <circle cx="900" cy="258" r="5" fill="#6b7280"/><text x="888" y="262" text-anchor="end" class="bp-no">TX · UART0 log</text>
+    <circle cx="900" cy="286" r="5" fill="#6b7280"/><text x="888" y="290" text-anchor="end" class="bp-no">RX · UART0 log</text>
+    <circle cx="900" cy="314" r="5" fill="#16a34a"/><text x="888" y="318" text-anchor="end" class="bp-used">GPS RX1 · GPIO24</text>
+    <circle cx="900" cy="342" r="5" fill="#b45309"/><text x="888" y="346" text-anchor="end" class="bp-used">DHT11 · GPIO23</text>
+    <circle cx="900" cy="370" r="5" fill="#6b7280"/><text x="888" y="374" text-anchor="end" class="bp-no">PSRAM · GPIO15</text>
+    <circle cx="900" cy="398" r="5" fill="#9ca3af"/><text x="888" y="402" text-anchor="end" class="bp">RGB LED · GPIO27</text>
+    <circle cx="900" cy="426" r="5" fill="#65a30d"/><text x="888" y="430" text-anchor="end" class="bp-used">GPS TX1 · GPIO4</text>
+    <circle cx="900" cy="454" r="5" fill="#7c3aed"/><text x="888" y="458" text-anchor="end" class="bp-used">BAT sense · GPIO5</text>
+    <circle cx="900" cy="482" r="5" fill="#6b7280"/><text x="888" y="486" text-anchor="end" class="bp-no">NC</text>
+    <circle cx="900" cy="510" r="5" fill="#6b7280"/><text x="888" y="514" text-anchor="end" class="bp-no">strap · GPIO28</text>
+    <circle cx="900" cy="538" r="5" fill="#9ca3af"/><text x="888" y="542" text-anchor="end" class="bp">GND</text>
+    <circle cx="900" cy="566" r="5" fill="#6b7280"/><text x="888" y="570" text-anchor="end" class="bp-no">USB D+ · GPIO14</text>
+    <circle cx="900" cy="594" r="5" fill="#6b7280"/><text x="888" y="598" text-anchor="end" class="bp-no">USB D− · GPIO13</text>
+    <circle cx="900" cy="622" r="5" fill="#9ca3af"/><text x="888" y="626" text-anchor="end" class="bp">GND</text>
+    <circle cx="900" cy="650" r="5" fill="#6b7280"/><text x="888" y="654" text-anchor="end" class="bp-no">NC</text>
+  </g>
+
+  <!-- Board battery connector -->
+  <rect x="700" y="696" width="100" height="28" rx="4" fill="#e5e7eb" stroke="#374151"/>
+  <text x="750" y="714" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">BAT MX1.25</text>
+  <text x="712" y="742" font-size="12" font-weight="700" fill="#7c3aed">+</text>
+  <text x="784" y="742" font-size="12" font-weight="700" fill="#111827">−</text>
+
+  <!-- Board power stubs -->
+  <path class="w" stroke="#ea580c" d="M600,230 L575,230"/>
+  <g><rect x="531" y="220" width="42" height="20" rx="4" fill="#ea580c"/><text x="552" y="234" text-anchor="middle" class="tagt">3V3</text></g>
+  <path class="w" stroke="#111827" d="M900,230 L925,230"/>
+  <g><rect x="927" y="220" width="44" height="20" rx="4" fill="#111827"/><text x="949" y="234" text-anchor="middle" class="tagt">GND</text></g>
+
+  <!-- ============================== MQ-2 ============================== -->
+  <rect class="box" x="110" y="150" width="210" height="190" rx="10"/>
+  <text x="215" y="176" text-anchor="middle" class="ttl">MQ-2 gas sensor</text>
+  <text x="215" y="194" text-anchor="middle" class="sub">module · heater 5 V, ~150 mA</text>
+  <circle cx="320" cy="225" r="4" fill="#111827"/><text x="310" y="229" text-anchor="end" class="pin">VCC</text>
+  <circle cx="320" cy="255" r="4" fill="#111827"/><text x="310" y="259" text-anchor="end" class="pin">GND</text>
+  <circle cx="320" cy="285" r="4" fill="#111827"/><text x="310" y="289" text-anchor="end" class="pin">AO</text>
+  <circle cx="320" cy="315" r="4" fill="#9ca3af"/><text x="310" y="319" text-anchor="end" class="muted">DO (not used)</text>
+
+  <path class="w" stroke="#dc2626" d="M320,225 L350,225"/>
+  <g><rect x="352" y="215" width="34" height="20" rx="4" fill="#dc2626"/><text x="369" y="229" text-anchor="middle" class="tagt">5V</text></g>
+  <path class="w" stroke="#111827" d="M320,255 L350,255"/>
+  <g><rect x="352" y="245" width="44" height="20" rx="4" fill="#111827"/><text x="374" y="259" text-anchor="middle" class="tagt">GND</text></g>
+
+  <!-- Divider R1 / R2 -->
+  <path class="w" stroke="#0891b2" d="M320,285 L345,285"/>
+  <path class="sym" d="M345,285 l5,-6 l10,12 l10,-12 l10,12 l10,-12 l10,12 l5,-6"/>
+  <text x="375" y="308" text-anchor="middle" class="lbl">R1 10 kΩ</text>
+  <path class="w" stroke="#0891b2" d="M405,285 L430,285"/>
+  <circle cx="430" cy="285" r="4.5" fill="#0891b2"/>
+  <path class="w" stroke="#111827" d="M430,285 L430,300"/>
+  <path class="sym" d="M430,300 l-6,4 l12,8 l-12,8 l12,8 l-12,8 l12,8 l-6,4"/>
+  <text x="442" y="330" class="lbl">R2 18 kΩ</text>
+  <path class="w" stroke="#111827" d="M430,348 L430,362"/>
+  <g><rect x="408" y="362" width="44" height="20" rx="4" fill="#111827"/><text x="430" y="376" text-anchor="middle" class="tagt">GND</text></g>
+  <!-- to GPIO6 -->
+  <path class="w" stroke="#0891b2" d="M430,285 L540,285 L540,398 L600,398"/>
+  <text x="548" y="342" class="lbl" fill="#0891b2">≤ 3.2 V</text>
+  <text x="110" y="398" class="muted">Optional: 100 nF from GPIO6 to GND (noise filter)</text>
+
+  <!-- ============================== MPU6050 ============================== -->
+  <rect class="box" x="110" y="410" width="210" height="172" rx="10"/>
+  <text x="215" y="434" text-anchor="middle" class="ttl">GY-521 MPU6050</text>
+  <text x="215" y="451" text-anchor="middle" class="sub">I²C address 0x68 · 3.3 V</text>
+  <circle cx="320" cy="482" r="4" fill="#111827"/><text x="310" y="486" text-anchor="end" class="pin">SCL</text>
+  <circle cx="320" cy="454" r="4" fill="#111827"/><text x="310" y="458" text-anchor="end" class="pin">SDA</text>
+  <circle cx="320" cy="510" r="4" fill="#111827"/><text x="310" y="514" text-anchor="end" class="pin">INT</text>
+  <circle cx="320" cy="538" r="4" fill="#111827"/><text x="310" y="542" text-anchor="end" class="pin">VCC</text>
+  <circle cx="320" cy="566" r="4" fill="#111827"/><text x="310" y="570" text-anchor="end" class="pin">GND · AD0</text>
+
+  <path class="w" stroke="#2563eb" d="M320,454 L600,454"/>
+  <text x="460" y="447" text-anchor="middle" class="lbl" fill="#2563eb">SDA</text>
+  <path class="w" stroke="#d97706" d="M320,482 L600,482"/>
+  <text x="460" y="475" text-anchor="middle" class="lbl" fill="#d97706">SCL</text>
+  <path class="w" stroke="#6b7280" stroke-dasharray="6 5" d="M320,510 L350,510"/>
+  <g><rect x="352" y="500" width="118" height="20" rx="4" fill="#ffffff" stroke="#6b7280" stroke-dasharray="4 3"/><text x="411" y="514" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">→ GPIO1 (optional)</text></g>
+  <path class="w" stroke="#ea580c" d="M320,538 L350,538"/>
+  <g><rect x="352" y="528" width="42" height="20" rx="4" fill="#ea580c"/><text x="373" y="542" text-anchor="middle" class="tagt">3V3</text></g>
+  <path class="w" stroke="#111827" d="M320,566 L350,566"/>
+  <g><rect x="352" y="556" width="44" height="20" rx="4" fill="#111827"/><text x="374" y="570" text-anchor="middle" class="tagt">GND</text></g>
+
+  <!-- ============================== Buzzer driver ============================== -->
+  <rect class="frame" x="110" y="610" width="340" height="232" rx="10"/>
+  <text x="124" y="634" class="ttl">Buzzer driver</text>
+  <text x="124" y="652" class="sub">active 5 V buzzer, switched by an NPN transistor</text>
+
+  <g><rect x="273" y="660" width="34" height="20" rx="4" fill="#dc2626"/><text x="290" y="674" text-anchor="middle" class="tagt">5V</text></g>
+  <path class="w" stroke="#dc2626" d="M290,680 L290,690 M240,690 L290,690 M290,690 L290,698"/>
+  <!-- buzzer -->
+  <circle cx="290" cy="718" r="20" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+  <text x="290" y="722" text-anchor="middle" font-size="11" font-weight="700" fill="#111827">BZ</text>
+  <text x="300" y="705" font-size="11" font-weight="700" fill="#dc2626">+</text>
+  <!-- diode D1 (cathode to 5V) -->
+  <path class="sym" d="M240,690 L240,706"/>
+  <path d="M233,722 L247,722 L240,708 z" fill="#111827"/>
+  <path class="sym" d="M233,707 L247,707"/>
+  <path class="sym" d="M240,722 L240,752 L290,752"/>
+  <text x="228" y="718" text-anchor="end" class="lbl">D1 1N4148</text>
+  <!-- collector node -->
+  <path class="sym" d="M290,738 L290,766"/>
+  <circle cx="290" cy="752" r="4" fill="#111827"/>
+  <!-- NPN Q1 (mirrored: base from the right) -->
+  <circle cx="300" cy="785" r="21" fill="#ffffff" stroke="#111827" stroke-width="2"/>
+  <path class="sym" d="M308,773 L308,797"/>
+  <path class="sym" d="M308,778 L290,766"/>
+  <path class="sym" d="M308,792 L293,803" marker-end="url(#arr)"/>
+  <path class="sym" d="M291,804 L291,814"/>
+  <g><rect x="269" y="814" width="44" height="20" rx="4" fill="#111827"/><text x="291" y="828" text-anchor="middle" class="tagt">GND</text></g>
+  <text x="130" y="790" class="lbl">Q1 S8050 / 2N2222</text>
+  <!-- base resistor R3 and wire to GPIO10 -->
+  <path class="sym" d="M308,785 L355,785"/>
+  <path class="sym" d="M355,785 l5,-6 l10,12 l10,-12 l10,12 l10,-12 l10,12 l5,-6"/>
+  <text x="385" y="773" text-anchor="middle" class="lbl">R3 1 kΩ</text>
+  <path class="w" stroke="#db2777" d="M415,785 L560,785 L560,510 L600,510"/>
+  <text x="568" y="770" class="lbl" fill="#db2777">HIGH = beep</text>
+
+  <!-- ============================== GPS ============================== -->
+  <rect class="box" x="1180" y="150" width="210" height="220" rx="10"/>
+  <text x="1285" y="176" text-anchor="middle" class="ttl">ATGM336H GPS + BDS</text>
+  <text x="1285" y="194" text-anchor="middle" class="sub">UART 9600 baud · antenna up</text>
+  <circle cx="1180" cy="220" r="4" fill="#111827"/><text x="1190" y="224" class="pin">VCC</text>
+  <circle cx="1180" cy="248" r="4" fill="#111827"/><text x="1190" y="252" class="pin">GND</text>
+  <circle cx="1180" cy="278" r="4" fill="#9ca3af"/><text x="1190" y="282" class="muted">PPS (not used)</text>
+  <circle cx="1180" cy="314" r="4" fill="#111827"/><text x="1190" y="318" class="pin">TX</text>
+  <circle cx="1180" cy="350" r="4" fill="#111827"/><text x="1190" y="354" class="pin">RX</text>
+
+  <path class="w" stroke="#ea580c" d="M1180,220 L1152,220"/>
+  <g><rect x="1108" y="210" width="42" height="20" rx="4" fill="#ea580c"/><text x="1129" y="224" text-anchor="middle" class="tagt">3V3</text></g>
+  <path class="w" stroke="#111827" d="M1180,248 L1152,248"/>
+  <g><rect x="1106" y="238" width="44" height="20" rx="4" fill="#111827"/><text x="1128" y="252" text-anchor="middle" class="tagt">GND</text></g>
+  <path class="w" stroke="#16a34a" d="M1180,314 L900,314"/>
+  <text x="1080" y="307" text-anchor="middle" class="lbl" fill="#16a34a">GPS TX → ESP RX1</text>
+  <path class="w" stroke="#65a30d" d="M1180,350 L1050,350 L1050,426 L900,426"/>
+  <text x="1115" y="343" text-anchor="middle" class="lbl" fill="#65a30d">GPS RX ← ESP TX1</text>
+
+  <!-- ============================== DHT11 ============================== -->
+  <rect class="box" x="1180" y="420" width="210" height="140" rx="10"/>
+  <text x="1285" y="446" text-anchor="middle" class="ttl">DHT11</text>
+  <text x="1285" y="464" text-anchor="middle" class="sub">3-pin module · keep in shade</text>
+  <circle cx="1180" cy="490" r="4" fill="#111827"/><text x="1190" y="494" class="pin">VCC (+)</text>
+  <circle cx="1180" cy="515" r="4" fill="#111827"/><text x="1190" y="519" class="pin">DATA</text>
+  <circle cx="1180" cy="540" r="4" fill="#111827"/><text x="1190" y="544" class="pin">GND (−)</text>
+  <path class="w" stroke="#ea580c" d="M1180,490 L1152,490"/>
+  <g><rect x="1108" y="480" width="42" height="20" rx="4" fill="#ea580c"/><text x="1129" y="494" text-anchor="middle" class="tagt">3V3</text></g>
+  <path class="w" stroke="#111827" d="M1180,540 L1152,540"/>
+  <g><rect x="1106" y="530" width="44" height="20" rx="4" fill="#111827"/><text x="1128" y="544" text-anchor="middle" class="tagt">GND</text></g>
+  <!-- DATA to GPIO23, hops over the GPS RX wire -->
+  <path class="w" stroke="#b45309" d="M1180,515 L1000,515 L1000,432 A6,6 0 0 1 1000,420 L1000,342 L900,342"/>
+  <text x="1008" y="480" class="lbl" fill="#b45309">DATA</text>
+  <text x="1008" y="580" class="muted">Bare 4-pin DHT11: add 10 kΩ DATA → 3V3</text>
+
+  <!-- ============================== Battery sense ============================== -->
+  <rect class="frame" x="930" y="600" width="330" height="190" rx="10"/>
+  <text x="944" y="624" class="ttl">Battery sense (optional)</text>
+  <text x="944" y="642" class="sub">skip if not fitted: set BATTERY_SENSE_ENABLED 0</text>
+  <path class="w" stroke="#7c3aed" d="M900,454 L950,454 L950,670"/>
+  <circle cx="950" cy="670" r="4.5" fill="#7c3aed"/>
+  <path class="sym" d="M950,670 L975,670"/>
+  <path class="sym" d="M975,670 l5,-6 l10,12 l10,-12 l10,12 l10,-12 l10,12 l5,-6"/>
+  <text x="1005" y="658" text-anchor="middle" class="lbl">R5 100 kΩ</text>
+  <path class="sym" d="M1035,670 L1058,670"/>
+  <g><rect x="1060" y="660" width="44" height="20" rx="4" fill="#111827"/><text x="1082" y="674" text-anchor="middle" class="tagt">GND</text></g>
+  <path class="sym" d="M950,670 L950,685"/>
+  <path class="sym" d="M950,685 l-6,4 l12,8 l-12,8 l12,8 l-12,8 l12,8 l-6,4"/>
+  <text x="962" y="715" class="lbl">R4 100 kΩ</text>
+  <path class="w" stroke="#7c3aed" d="M950,733 L950,748"/>
+  <g><rect x="922" y="748" width="56" height="20" rx="4" fill="#7c3aed"/><text x="950" y="762" text-anchor="middle" class="tagt">VBAT+</text></g>
+  <text x="992" y="762" class="muted">+100 nF GPIO5 → GND · 4.2 V → 2.1 V</text>
+
+  <!-- ============================== Legend ============================== -->
+  <rect x="1280" y="600" width="190" height="190" rx="10" fill="#ffffff" stroke="#d1d5db"/>
+  <text x="1294" y="624" class="ttl">Legend</text>
+  <g><rect x="1294" y="636" width="42" height="18" rx="4" fill="#ea580c"/><text x="1315" y="649" text-anchor="middle" class="tagt">3V3</text><text x="1344" y="650" class="lbl">board 3V3 pin</text></g>
+  <g><rect x="1294" y="660" width="42" height="18" rx="4" fill="#dc2626"/><text x="1315" y="673" text-anchor="middle" class="tagt">5V</text><text x="1344" y="674" class="lbl">step-up output</text></g>
+  <g><rect x="1294" y="684" width="42" height="18" rx="4" fill="#7c3aed"/><text x="1315" y="697" text-anchor="middle" class="tagt">VBAT+</text><text x="1344" y="698" class="lbl">battery after SW1</text></g>
+  <g><rect x="1294" y="708" width="42" height="18" rx="4" fill="#111827"/><text x="1315" y="721" text-anchor="middle" class="tagt">GND</text><text x="1344" y="722" class="lbl">common ground</text></g>
+  <path d="M1294,744 L1310,744 A6,6 0 0 1 1322,744 L1336,744" fill="none" stroke="#374151" stroke-width="2"/><text x="1344" y="748" class="lbl">crossing, no joint</text>
+  <circle cx="1315" cy="770" r="4.5" fill="#374151"/><text x="1344" y="774" class="lbl">joint · grey pin = do not use</text>
+
+  <!-- ============================== Power ============================== -->
+  <text x="110" y="868" class="ttl">Power</text>
+  <rect class="box" x="110" y="880" width="160" height="84" rx="8"/>
+  <text x="190" y="912" text-anchor="middle" class="ttl">LiPo 3.7 V</text>
+  <text x="190" y="930" text-anchor="middle" class="sub">3000 mAh</text>
+  <text x="258" y="905" font-size="13" font-weight="700" fill="#7c3aed">+</text>
+  <text x="258" y="945" font-size="13" font-weight="700" fill="#111827">−</text>
+  <!-- SW1 -->
+  <path class="w" stroke="#7c3aed" d="M270,900 L330,900"/>
+  <circle cx="332" cy="900" r="3.5" fill="#111827"/>
+  <path class="sym" d="M332,900 L384,884"/>
+  <circle cx="390" cy="900" r="3.5" fill="#111827"/>
+  <text x="360" y="876" text-anchor="middle" class="lbl">SW1 main switch</text>
+  <!-- VBAT+ rail -->
+  <path class="w" stroke="#7c3aed" stroke-width="4" d="M390,900 L1000,900"/>
+  <circle cx="460" cy="900" r="5" fill="#7c3aed"/>
+  <path class="w" stroke="#7c3aed" d="M460,900 L460,880"/>
+  <g><rect x="432" y="860" width="56" height="20" rx="4" fill="#7c3aed"/><text x="460" y="874" text-anchor="middle" class="tagt">VBAT+</text></g>
+  <circle cx="720" cy="900" r="5" fill="#7c3aed"/>
+  <path class="w" stroke="#7c3aed" stroke-width="4" d="M720,900 L720,724"/>
+  <!-- GND rail -->
+  <path class="w" stroke="#111827" stroke-width="4" d="M270,940 L1000,940"/>
+  <circle cx="780" cy="940" r="5" fill="#111827"/>
+  <path class="w" stroke="#111827" stroke-width="4" d="M780,940 L780,906 A6,6 0 0 0 780,894 L780,724"/>
+  <text x="520" y="958" class="lbl">GND (common to everything)</text>
+  <text x="520" y="892" class="lbl" fill="#7c3aed">VBAT+ (3.0–4.2 V, after SW1)</text>
+  <!-- Step-up -->
+  <rect class="box" x="1000" y="872" width="190" height="96" rx="8"/>
+  <text x="1095" y="902" text-anchor="middle" class="ttl">MT3608 step-up</text>
+  <text x="1095" y="920" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">set to 5.0 V first!</text>
+  <text x="1008" y="904" class="muted" font-size="10"> </text>
+  <text x="1012" y="952" class="pin" font-size="11">VIN+ / VIN−</text>
+  <text x="1182" y="952" text-anchor="end" class="pin" font-size="11">VOUT+ / VOUT−</text>
+  <path class="w" stroke="#dc2626" d="M1190,900 L1215,900"/>
+  <g><rect x="1217" y="890" width="34" height="20" rx="4" fill="#dc2626"/><text x="1234" y="904" text-anchor="middle" class="tagt">5V</text></g>
+  <text x="1258" y="904" class="lbl">→ MQ-2 VCC, buzzer +</text>
+  <path class="w" stroke="#111827" d="M1190,940 L1215,940"/>
+  <g><rect x="1217" y="930" width="44" height="20" rx="4" fill="#111827"/><text x="1239" y="944" text-anchor="middle" class="tagt">GND</text></g>
+
+  <!-- ============================== Notes ============================== -->
+  <rect x="40" y="990" width="1420" height="128" rx="10" fill="#fff7ed" stroke="#fdba74"/>
+  <text x="58" y="1016" class="ttl">Before powering up</text>
+  <text x="58" y="1040" class="note">1. Set the step-up to <tspan font-weight="700">5.0 V</tspan> with a multimeter BEFORE connecting the MQ-2 and the buzzer.</text>
+  <text x="760" y="1040" class="note">2. All grounds are common: battery −, board, step-up, sensors, Q1 emitter.</text>
+  <text x="58" y="1064" class="note">3. Never feed 5 V into a GPIO: MQ-2 AO goes through R1/R2. Check GPIO6 stays ≤ 3.3 V.</text>
+  <text x="760" y="1064" class="note">4. SW1 must be ON while charging through USB-C.</text>
+  <text x="58" y="1088" class="note">5. The board's 5V pin is dead on battery: power the MQ-2 and buzzer from the step-up.</text>
+  <text x="760" y="1088" class="note">6. Check the polarity of the MX1.25 battery plug against the board.</text>
+  <text x="58" y="1110" class="muted">Details: docs/02-wiring.md · firmware pins: firmware/helmet/config.h</text>
+</svg>

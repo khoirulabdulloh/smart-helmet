@@ -1,0 +1,140 @@
+/* Smart Safety Helmet — gaya bersama Control Room & web app pekerja */
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #eceef2;
+  --text: #15181e;
+  --muted: #5d6573;
+  --border: #d9dde4;
+  --accent: #e8730c;
+  --ok: #1a8f4c;
+  --ok-bg: #e3f5ea;
+  --warn: #b86a00;
+  --warn-bg: #fff1d6;
+  --danger: #c8202a;
+  --danger-bg: #fde4e5;
+  --info: #2160c4;
+  --info-bg: #e2ecfc;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.05);
+  --radius: 12px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1115;
+    --surface: #181b21;
+    --surface-2: #22262e;
+    --text: #eef0f3;
+    --muted: #9aa3b2;
+    --border: #2c313b;
+    --accent: #ff8c2a;
+    --ok: #3ccf7a;
+    --ok-bg: #12301f;
+    --warn: #ffb547;
+    --warn-bg: #3a2a0b;
+    --danger: #ff5a5f;
+    --danger-bg: #3d1214;
+    --info: #6aa5ff;
+    --info-bg: #142640;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1115; --surface: #181b21; --surface-2: #22262e; --text: #eef0f3; --muted: #9aa3b2;
+  --border: #2c313b; --accent: #ff8c2a; --ok: #3ccf7a; --ok-bg: #12301f; --warn: #ffb547;
+  --warn-bg: #3a2a0b; --danger: #ff5a5f; --danger-bg: #3d1214; --info: #6aa5ff; --info-bg: #142640;
+  --shadow: none; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { margin: 0; line-height: 1.2; }
+h1 { font-size: 18px; }
+h2 { font-size: 15px; font-weight: 650; }
+button, input, select { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+
+/* ---------- Header */
+.topbar {
+  position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+.brand img { width: 30px; height: 30px; border-radius: 8px; }
+.conn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.ok { background: var(--ok); }
+.dot.bad { background: var(--danger); }
+
+/* ---------- Tombol */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 36px; padding: 6px 14px;
+  border: 1px solid var(--border); border-radius: 9px;
+  background: var(--surface); cursor: pointer; white-space: nowrap;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.small { min-height: 30px; padding: 4px 10px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+/* ---------- Kartu & badge */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: var(--surface-2); color: var(--muted);
+}
+.badge.critical, .badge.danger { background: var(--danger-bg); color: var(--danger); }
+.badge.high, .badge.warn { background: var(--warn-bg); color: var(--warn); }
+.badge.medium { background: var(--warn-bg); color: var(--warn); }
+.badge.low, .badge.info { background: var(--info-bg); color: var(--info); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+
+.banner {
+  padding: 10px 16px; font-size: 14px;
+  background: var(--warn-bg); color: var(--warn);
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.banner .btn { margin-left: auto; }
+
+/* ---------- Login */
+.login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; }
+.login { width: 100%; max-width: 380px; padding: 28px 24px; }
+.login .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.login .logo img { width: 48px; height: 48px; border-radius: 12px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--surface-2); border-radius: 10px; margin-bottom: 18px; }
+.tabs button { border: 0; background: transparent; padding: 8px; border-radius: 7px; cursor: pointer; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow); }
+.field { display: grid; gap: 6px; margin-bottom: 14px; }
+.field label { font-size: 13px; color: var(--muted); }
+.field input {
+  height: 42px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--bg);
+}
+.error { color: var(--danger); font-size: 14px; min-height: 20px; margin: 4px 0 10px; }
+
+/* ---------- Animasi alarm */
+@keyframes flash { 0%, 100% { box-shadow: 0 0 0 2px var(--danger); } 50% { box-shadow: 0 0 0 6px transparent; } }
+.flash { animation: flash 1s infinite; }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; box-shadow: 0 0 0 3px var(--danger); } }

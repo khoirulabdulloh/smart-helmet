@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Smart Safety Helmet</title>
+  <meta name="theme-color" content="#e8730c">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <main class="login-wrap">
+    <form class="card login" id="form" autocomplete="on">
+      <div class="logo">
+        <img src="/icons/icon-192.png" alt="">
+        <div>
+          <h1>Smart Safety Helmet</h1>
+          <div class="muted">Worker safety monitoring</div>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-worker" aria-selected="true">Worker</button>
+        <button type="button" role="tab" id="tab-control" aria-selected="false">Control Room</button>
+      </div>
+
+      <div id="worker-fields">
+        <div class="field">
+          <label for="helmet">Helmet ID</label>
+          <input id="helmet" name="helmet" placeholder="e.g. H001" autocapitalize="characters" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="pin">PIN</label>
+          <input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="current-password">
+        </div>
+      </div>
+
+      <div id="control-fields" class="hidden">
+        <div class="field">
+          <label for="password">Control Room password</label>
+          <input id="password" name="password" type="password" autocomplete="current-password">
+        </div>
+      </div>
+
+      <div class="error" id="error" role="alert"></div>
+      <button class="btn primary" style="width:100%;height:44px" type="submit">Sign in</button>
+    </form>
+  </main>
+
+  <script type="module">
+    import { api, getSession, setSession, registerSW } from '/js/common.js'
+
+    registerSW()
+    const s = getSession()
+    if (s) location.replace(s.role === 'control' ? '/control.html' : '/worker.html')
+
+    let role = 'worker'
+    const $ = (id) => document.getElementById(id)
+    function select (r) {
+      role = r
+      $('tab-worker').setAttribute('aria-selected', r === 'worker')
+      $('tab-control').setAttribute('aria-selected', r === 'control')
+      $('worker-fields').classList.toggle('hidden', r !== 'worker')
+      $('control-fields').classList.toggle('hidden', r !== 'control')
+      $('error').textContent = ''
+    }
+    $('tab-worker').onclick = () => select('worker')
+    $('tab-control').onclick = () => select('control')
+    if (location.hash === '#control') select('control')
+
+    $('form').onsubmit = async (e) => {
+      e.preventDefault()
+      $('error').textContent = ''
+      try {
+        const body = role === 'control'
+          ? { role, password: $('password').value }
+          : { role, helmet: $('helmet').value, pin: $('pin').value }
+        const res = await api('/api/login', { method: 'POST', body })
+        setSession(res)
+        location.replace(res.role === 'control' ? '/control.html' : '/worker.html')
+      } catch (err) {
+        $('error').textContent = err.message
+      }
+    }
+  </script>
+</body>
+</html>

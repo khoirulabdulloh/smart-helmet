@@ -1,0 +1,231 @@
+#include "espnow_link.h"
+#include <WiFi.h>
+#include <esp_now.h>
+#include <esp_wifi.h>
+#include <esp_mac.h>
+#include "config.h"
+#include "protocol.h"
+#include "wifi_manager.h"
+
+struct RxItem {
+  uint8_t mac[6];
+  uint8_t len;
+  uint8_t data[sizeof(WifiConfigPkt) + 8];   // largest packet we accept
+};
+
+static QueueHandle_t s_rxQueue = nullptr;
+static bool     s_ready = false;
+static uint16_t s_txSeq = 0;
+static uint32_t s_nextStatus = 0;
+static uint16_t s_lastSosSeq = 0xFFFF;
+static uint16_t s_lastCancelSeq = 0xFFFF;
+
+// Runs in the Wi-Fi task: only copy into the queue, do not process here.
+static void onRecv(const esp_now_recv_info_t *info, const uint8_t *data, int len) {
+  if (len <= 0 || len > (int)sizeof(RxItem::data)) return;
+  RxItem item;
+  memcpy(item.mac, info->src_addr, 6);
+  item.len = (uint8_t)len;
+  memcpy(item.data, data, len);
+  xQueueSend(s_rxQueue, &item, 0);
+}
+
+static void fillHeader(PktHeader &h, PacketType type) {
+  h.magic = SSH_PROTO_MAGIC;
+  h.version = SSH_PROTO_VERSION;
+  h.type = type;
+  h.seq = ++s_txSeq;
+}
+
+static bool sendToWrist(const void *pkt, size_t len) {
+  if (!s_ready) return false;
+  return esp_now_send(WRIST_MAC, (const uint8_t *)pkt, len) == ESP_OK;
+}
+
+static void sendAck(uint16_t seq, uint8_t type) {
+  AckPkt a;
+  fillHeader(a.h, PKT_ACK);
+  a.acked_seq = seq;
+  a.acked_type = type;
+  sendToWrist(&a, sizeof(a));
+}
+
+static bool macIsZero(const uint8_t *m) {
+  for (int i = 0; i < 6; i++) if (m[i]) return false;
+  return true;
+}
+
+bool espnowBegin() {
+  s_rxQueue = xQueueCreate(16, sizeof(RxItem));
+  uint8_t mac[6];
+  esp_read_mac(mac, ESP_MAC_WIFI_STA);   // read from eFuse: valid even before Wi-Fi is up
+  Serial.printf("[ESPNOW] Helmet MAC (put it in HELMET_MAC of the wrist app): "
+                "%02X:%02X:%02X:%02X:%02X:%02X\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+
+  if (macIsZero(WRIST_MAC)) {
+    Serial.println("[ESPNOW] WRIST_MAC not set in config.h - wrist link disabled");
+    return false;
+  }
+  if (esp_now_init() != ESP_OK) {
+    Serial.println("[ESPNOW] esp_now_init failed");
+    return false;
+  }
+  esp_now_set_pmk((const uint8_t *)ESPNOW_PMK);
+  esp_now_register_recv_cb(onRecv);
+
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, WRIST_MAC, 6);
+  peer.channel = 0;                 // 0 = follow the current Wi-Fi channel
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = true;
+  memcpy(peer.lmk, ESPNOW_LMK, ESP_NOW_KEY_LEN);
+  if (esp_now_add_peer(&peer) != ESP_OK) {
+    Serial.println("[ESPNOW] failed to add the wrist peer");
+    return false;
+  }
+  s_ready = true;
+  Serial.printf("[ESPNOW] Ready. Wrist: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                WRIST_MAC[0], WRIST_MAC[1], WRIST_MAC[2], WRIST_MAC[3], WRIST_MAC[4], WRIST_MAC[5]);
+  return true;
+}
+
+static void handlePacket(const RxItem &it, uint32_t now) {
+  if (memcmp(it.mac, WRIST_MAC, 6) != 0) return;            // not paired with this helmet
+  if (it.len < sizeof(PktHeader)) return;
+  const PktHeader *h = (const PktHeader *)it.data;
+  if (h->magic != SSH_PROTO_MAGIC || h->version != SSH_PROTO_VERSION) return;
+
+  wifiManagerHoldChannel(now);              // setup mode: the watch is on this channel, stay here
+
+  // Wi-Fi details from the watch: handled outside the state lock (it may restart Wi-Fi)
+  if (h->type == PKT_WIFI_CONFIG) {
+    if (it.len >= sizeof(WifiConfigPkt) &&
+        wifiManagerApplyFromWrist(*(const WifiConfigPkt *)it.data)) {
+      sendAck(h->seq, h->type);
+    }
+    StateLock lock;
+    g_state.wristLastSeen = now;
+    return;
+  }
+
+  // Watch without Wi-Fi asks for ours: answer with the saved settings (encrypted peer only,
+  // at most every 2 s). The watch asks the wearer before it uses them.
+  if (h->type == PKT_WIFI_REQUEST) {
+    static uint32_t lastReply = 0;
+    NetConfig cfg;
+    if (!wifiManagerInSetup() && wifiManagerGetConfig(cfg) && (lastReply == 0 || now - lastReply >= 2000)) {
+      lastReply = now;
+      WifiConfigPkt p = {};
+      fillHeader(p.h, PKT_WIFI_CONFIG);
+      memcpy(p.ssid, cfg.ssid, sizeof(p.ssid));
+      memcpy(p.password, cfg.password, sizeof(p.password));
+      memcpy(p.server, cfg.host, sizeof(p.server));
+      p.mqtt_port = cfg.port;
+      sendToWrist(&p, sizeof(p));
+      memset(&p, 0, sizeof(p));
+      Serial.println("[ESPNOW] Watch asked for Wi-Fi: sent the saved network");
+    }
+    StateLock lock;
+    g_state.wristLastSeen = now;
+    return;
+  }
+
+  StateLock lock;
+  g_state.wristLastSeen = now;
+
+  switch (h->type) {
+    case PKT_HEARTBEAT:
+      if (it.len >= sizeof(HeartbeatPkt)) {
+        g_state.wristBattery = ((const HeartbeatPkt *)it.data)->battery;
+        sendAck(h->seq, h->type);   // the wrist uses heartbeat ACKs to find the channel
+      }
+      break;
+
+    case PKT_VITALS:
+      if (it.len >= sizeof(VitalsPkt)) {
+        const VitalsPkt *v = (const VitalsPkt *)it.data;
+        g_state.bpm = v->bpm;
+        g_state.spo2 = v->spo2;
+        g_state.vitalFlags = v->flags;
+        g_state.wristBattery = v->battery;
+        if (v->flags & VITAL_FLAG_VALID) g_state.vitalLastValid = now;
+      }
+      break;
+
+    case PKT_SOS:
+      sendAck(h->seq, h->type);
+      if (h->seq != s_lastSosSeq) {          // the wrist repeats SOS until it gets an ACK
+        s_lastSosSeq = h->seq;
+        g_state.sosRequest = true;
+        Serial.println("[ESPNOW] SOS received from the wrist");
+      }
+      break;
+
+    case PKT_FALL_CANCEL:
+      sendAck(h->seq, h->type);
+      if (h->seq != s_lastCancelSeq) {
+        s_lastCancelSeq = h->seq;
+        g_state.fallCancelRequest = true;
+      }
+      break;
+  }
+}
+
+static void sendStatus() {
+  StatusPkt p;
+  fillHeader(p.h, PKT_STATUS);
+  {
+    StateLock lock;
+    p.temp_x10 = isnan(g_state.tempC) ? INT16_MIN : (int16_t)lroundf(g_state.tempC * 10);
+    p.hum = isnan(g_state.humidity) ? 255 : (uint8_t)lroundf(g_state.humidity);
+    p.gas_level = g_state.gasLevel;
+    p.gas_ratio_x1000 = isnan(g_state.gasRatio) ? 0 : (uint16_t)constrain(g_state.gasRatio * 1000, 0, 65535);
+    p.gps_fix = g_state.gpsFix;
+    p.sats = g_state.sats;
+    p.bat_helmet = g_state.batteryPct;
+    p.flags = (g_state.wifiConnected ? STATUS_FLAG_WIFI : 0) |
+              (g_state.mqttConnected ? STATUS_FLAG_MQTT : 0) |
+              (g_state.gasLevel == GAS_WARMUP ? STATUS_FLAG_GAS_WARMUP : 0) |
+              (g_state.fallPending ? STATUS_FLAG_FALL_PENDING : 0) |
+              (wifiManagerInSetup() ? STATUS_FLAG_SETUP : 0);
+    p.active_alarms = g_state.activeAlarms;
+  }
+  sendToWrist(&p, sizeof(p));
+}
+
+// Setup mode: announce on the current channel that the helmet needs Wi-Fi details
+void espnowSendSetupBeacon() {
+  if (s_ready) sendStatus();
+}
+
+void espnowProcess(uint32_t now) {
+  if (!s_rxQueue) return;
+  RxItem it;
+  while (xQueueReceive(s_rxQueue, &it, 0) == pdTRUE) handlePacket(it, now);
+
+  bool link;
+  {
+    StateLock lock;
+    link = g_state.wristLastSeen != 0 && (now - g_state.wristLastSeen) < WRIST_TIMEOUT_MS;
+    if (link != g_state.wristLink) {
+      g_state.wristLink = link;
+      Serial.printf("[ESPNOW] Wrist %s\n", link ? "CONNECTED" : "DISCONNECTED");
+    }
+  }
+
+  if (link && now >= s_nextStatus) {
+    s_nextStatus = now + WRIST_STATUS_INTERVAL_MS;
+    sendStatus();
+  }
+}
+
+void espnowSendAlert(const AlarmEvent &e) {
+  AlertPkt p;
+  fillHeader(p.h, PKT_ALERT);
+  p.code = e.code;
+  p.severity = e.severity;
+  p.state = e.state;
+  p.countdown = e.countdown;
+  p.value_x10 = (int16_t)constrain(lroundf(e.value * 10), INT16_MIN, INT16_MAX);
+  sendToWrist(&p, sizeof(p));
+}

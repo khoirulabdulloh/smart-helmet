@@ -1,0 +1,83 @@
+# Changelog
+
+All notable changes to this project. Dates are YYYY-MM-DD.
+
+## [Unreleased]
+
+### Planned
+- Test the watch app with the helmet sensors wired: vitals on the wrist, SOS, fall flow ("I'M OK"), alarm cards, wrist-raise and alarm wake (hardware testing paused until the sensors are wired).
+- Retire the standalone Arduino watch firmware (`firmware/wrist/`).
+- Server README; English text for the simulator and the end-to-end test; re-run the server tests.
+
+## [0.4.0] — 2026-11-16
+
+### Added
+- **Watch app `firmware/wrist-app/`**: "Safety Helmet" app built into Waveshare's factory ESP-Brookesia firmware (ESP-IDF 5.5.5, V2 board); every factory app is kept.
+  - Background service: MAX30102 driver + Maxim SpO2/HR algorithm, QMI8658 "hand still" check, encrypted ESP-NOW link with the helmet (heartbeat, vitals, SOS, "I'm OK"), channel scan when the watch has no Wi-Fi.
+  - System-wide overlay on LVGL's top layer: fall confirmation with countdown and **I'M OK**, alarm cards with advice, Wi-Fi questions, confirmations.
+  - Launcher app screen: BPM/SpO2, measurement hint, **SOS (hold 3 s)**, helmet status, link and Wi-Fi info, "Send Wi-Fi to helmet".
+  - Generated launcher icon (`tools/make_icon.py`) and `tools/sync-wrist-app.ps1` (copy into the Waveshare tree, patch `main.cpp`/CMake, build).
+- **Two-way Wi-Fi sharing**: new `PKT_WIFI_REQUEST`. A helmet with saved Wi-Fi answers a watch without Wi-Fi; the watch asks the wearer and joins through Waveshare's `system_status::connect_wifi()`, so Settings keeps the network. Watch → helmet sharing works the other way round for a helmet in setup mode.
+- **Watch screen sleep** (`ssh_screen.cpp`): screen off after 30 s without a touch (only the screen; measuring and the helmet link continue). Wakes on tap (first tap swallowed), BOOT or PWR short press (toggle on/off), wrist raise, or any alarm/question. The brightness chosen in Settings is restored (linker `--wrap` of `bsp_display_brightness_set`).
+- **BOOT and PWR buttons**: BOOT on GPIO0; PWR read-only from the TCA9554 expander (input pin 4).
+- Log lines for the Wi-Fi questions and answers (`SSH:service`).
+
+### Fixed
+- Watch IMU read ~4.3 g at rest: the QMI8658 reports big-endian (CTRL1 = 0x60) but sends little-endian data. Now ~1.07 g; this also fixes the "hand still" check for BPM/SpO2. Face-up is negative z on this board.
+- Tap did not wake the screen: Brookesia's gesture layer received the touch. Wake now uses LVGL's inactivity timer, so a touch anywhere wakes the screen.
+- Watch asked the helmet for Wi-Fi while it was still connecting to its saved network at boot. It now asks only when no network is saved or the saved one has failed for 60 s; an open question closes itself once the watch is on Wi-Fi.
+- Watch vitals: GCC `-Werror=array-bounds` false positive in the median (replaced `std::sort` with a bounded insertion sort).
+- Dashboard layout on phone-width screens (alarm buttons cut off, sideways scrolling).
+
+### Tested on hardware
+- 2026-11-13: watch flashed (factory firmware + Safety Helmet), helmet firmware updated. The watch finds the helmet within ~0.5 s; watch → helmet → server → dashboard works (server cleared `WRIST_DISCONNECTED`).
+- 2026-11-13: helmet → watch Wi-Fi sharing end to end: one tap on **Connect**, network saved, reconnects after a restart.
+- 2026-11-16: screen off after 30 s; tap, BOOT and PWR wake/toggle confirmed.
+- Helmet Wi-Fi setup hotspot used to put the helmet on `meParaDx`; helmet online on the dashboard.
+
+### Notes
+- When the `meParaDx` hotspot disappeared, the helmet correctly fell back to setup mode. The `STAFF` network cannot be used by the helmet (5 GHz only, WPA2-Enterprise).
+
+## [0.3.0] — 2026-11-12
+
+### Added
+- Helmet **Wi-Fi manager** (`firmware/helmet/wifi_manager.*`): Wi-Fi name, password and MQTT server stored in flash; **setup mode** with hotspot `SSH-<ID>-Setup` and a captive web page (network scan, password, server IP/port); automatic setup mode when the saved Wi-Fi fails for 2 min, with a retry every 5 min.
+- **Wi-Fi provisioning from the watch**: new ESP-NOW packet `WIFI_CONFIG` and `STATUS_FLAG_SETUP`; the helmet sweeps channels to be heard by the watch and holds the channel while the watch answers. Helmet side done; watch side planned in the Brookesia app.
+- Serial commands `wifi`, `setup`, `wifireset`; slow purple LED blink in setup mode.
+- Helmet wiring diagram `docs/04-helmet-wiring-diagram.svg` (both headers with every pin, all modules, dividers, buzzer driver, power path, notes).
+
+### Changed
+- Wi-Fi credentials removed from `config.h`; MQTT server/port now come from flash (default from `config.h`).
+- Helmet build uses **USB CDC On Boot = Disabled** (the Waveshare ESP32-C5 board has a CH343 USB-UART bridge).
+- Watch reflashed with the official factory image again (user request); helmet firmware uploaded to the real board (MAC 38:44:BE:AA:43:48).
+
+### Decided
+- The helmet stays the MQTT gateway and the helmet ↔ watch link stays ESP-NOW (watch-as-gateway and Bluetooth evaluated and rejected; see spec §5.2).
+
+## [0.2.0] — 2026-11-11
+
+### Changed
+- **Everything switched to English**: docs (renamed to `01-system-specification.md`, `02-wiring.md`, `03-bill-of-materials.md`), helmet firmware comments and serial messages, server logs and API errors, Control Room dashboard, worker web app, certificate page and push notifications.
+- Watch strategy: the factory firmware must be kept; Smart Safety Helmet becomes an app inside it.
+- Server HTTP certificate page moved from port 8080 to **8090** (8080 was taken on the first PC); web servers now bind IPv4 explicitly and exit with a clear message if a port is busy.
+- `protocol.h` rewritten as plain C so the ESP-IDF watch app can share it.
+- `WRIST_MAC` in the helmet config set to the real watch (`90:70:69:FE:A4:58`).
+
+### Added
+- Local Control Room server (`server/`): built-in MQTT broker with per-helmet login and topic ACL, HTTPS with a self-generated local CA, WebSocket live updates, SQLite logs, Web Push, Control Room dashboard (alarms, acknowledge, locate buzzer, map, history), worker PWA, certificate install page, localhost preview port, helmet simulator, end-to-end test (20/20 passing before translation).
+- `HANDOFF.md` for continuing on another PC.
+
+### Fixed
+- Both firmwares printed MAC `00:00:00:00:00:00`; they now read it from eFuse.
+- Server crashed on start because of the `web-push` ESM import.
+- Wiring doc: watch I2C pins corrected to SDA = GPIO15, SCL = GPIO14.
+
+### Incident
+- The watch's factory firmware was overwritten by the standalone Arduino watch firmware during testing. It was **restored** the same day by flashing Waveshare's official `ESP32-S3-Touch-AMOLED-1.8-V2-FactoryOnly-260915.bin`.
+
+## [0.1.0] — 2026-11-10
+
+### Added
+- System specification, wiring and bill of materials (Indonesian).
+- Helmet firmware for Waveshare ESP32-C5 (Arduino): MPU6050 fall/impact detection, MQ-2 with auto R0 calibration, DHT11 heat index, ATGM336H GPS, battery sense, alarm engine with hysteresis/latching/acknowledge, buzzer patterns, encrypted ESP-NOW, MQTT with an offline alarm queue, status LED, serial commands.
+- Standalone Arduino watch firmware (ESP32-S3 AMOLED): MAX30102 vitals with IMU stillness check, ESP-NOW channel scan, SOS and "I'm OK" screens. *(Superseded in 0.2.0.)*
