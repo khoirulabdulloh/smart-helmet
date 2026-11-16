@@ -95,10 +95,11 @@ static void handleSerial() {
     else if (line == "ack") { StateLock l; g_state.ackRequest = true; }
     else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
     else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
+    else if (line == "diag") sensorsRequestDiag();
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | cal | ack | sos | buzz | wifi | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | cal | ack | sos | buzz | wifi | setup | wifireset");
     line = "";
   }
 }

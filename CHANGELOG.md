@@ -4,6 +4,21 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 ## [Unreleased]
 
+### Added
+- Helmet serial command **`diag`**: GPS data flow (characters, valid sentences, fix), one forced DHT11 read, raw ADC on the battery and MQ-2 pins, I2C bus scan. Runs inside the sensor task.
+
+### Changed
+- Helmet pins changed to match the built helmet: **DHT11 → GPIO4**, **GPS RX (ESP TX1) → GPIO23** (was swapped).
+- **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
+- **MQ-2 AO moved to GPIO1** (GPIO6 belongs to the battery divider; the 32 kHz crystal is not fitted, so GPIO1 is free). MPU6050 INT not used.
+- Wiring doc (§1.8, §1.9 rewritten from the schematic), bill of materials and wiring diagram (v0.4) updated.
+
+### Fixed
+- Battery always read 0 V and raised a false `BATTERY_CRITICAL` alarm. What looked like the MQ-2 reading on GPIO6 (1364 mV) was really the battery (× 3 = 4.09 V).
+
+### Tested on hardware (2026-11-16)
+- DHT11 OK (25.8 °C, 64 %), GPS module OK (valid NMEA; no fix indoors), buzzer OK, battery 4.10 V (90 %), no active alarms.
+
 ### Planned
 - Test the watch app with the helmet sensors wired: vitals on the wrist, SOS, fall flow ("I'M OK"), alarm cards, wrist-raise and alarm wake (hardware testing paused until the sensors are wired).
 - Retire the standalone Arduino watch firmware (`firmware/wrist/`).

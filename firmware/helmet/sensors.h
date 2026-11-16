@@ -23,3 +23,6 @@ FallEvent sensorsUpdate(uint32_t nowMs);
 void      sensorsRequestGasCalibration();
 float     sensorsGasR0();
 bool      sensorsMpuOk();
+// Print hardware diagnostics (GPS data flow, one DHT read, raw ADC, I2C scan).
+// Runs inside the sensor task on its next cycle, so it does not race with normal reads.
+void      sensorsRequestDiag();

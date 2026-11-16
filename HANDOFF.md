@@ -28,7 +28,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Watch firmware | **Keep the factory firmware** (Waveshare ESP-Brookesia "Phone" launcher); Safety Helmet is **an app inside it**, built with **ESP-IDF 5.5.5**. Do **not** flash the standalone Arduino watch sketch (`firmware/wrist/`) |
 | Watch screen | Sleeps after 30 s (screen only); wakes on tap, BOOT/PWR short press (toggle), wrist raise, or any alarm/question |
 | Flashing | **Ask the user before flashing a device**, unless they just asked for it |
-| Hardware testing | **Paused** (user, 2026-11-16) until the helmet sensors are wired. Keep working on firmware only |
+| Hardware testing | **Resumed for wired parts** (2026-11-16): DHT11, GPS, buzzer, battery level all work. MPU6050 and MQ-2 still not wired |
 
 ## 3. Hardware facts
 
@@ -43,7 +43,8 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Helmet chip | ESP32-C5 rev v1.0, **CH343 USB-UART bridge**: build with `CDCOnBoot=default` |
 | Helmet MAC | **38:44:BE:AA:43:48** (`SSH_HELMET_MAC` in the watch app's `ssh_config.h`) |
 | Serial ports (first PC) | Watch COM17, helmet COM18 (differ on other PCs) |
-| Helmet sensors | **Not wired yet.** A wrong gas R0 (1.312) was auto-calibrated from the floating MQ-2 pin: run `cal` after wiring the MQ-2. False `BATTERY_CRITICAL` until the battery divider is fitted or `BATTERY_SENSE_ENABLED` = 0 |
+| Helmet sensors (2026-11-16) | **Wired and working:** DHT11 on **GPIO4** (25.8 °C / 64 %), GPS TX → GPIO24 (data OK, no fix indoors), GPS RX → GPIO23 (optional), **buzzer** (beeps), **battery level 4.10 V / 90 %** from the board's own divider. **Not wired yet:** MPU6050, MQ-2 (MQ-2 AO goes to **GPIO1**). A wrong gas R0 (1.312) was auto-calibrated earlier from a floating pin: run `cal` after wiring the MQ-2. Serial command **`diag`** checks GPS data flow, a DHT read, raw ADC and the I2C bus |
+| Helmet battery sense (from the schematic) | **Built into the board:** BAT → R10 200k → **GPIO6** → R16 100k → GND (ratio 3.0). Charger IC ETA6098 (no fuel gauge). 32 kHz crystal not fitted (GPIO0/1 free). On battery the board's "5V" pin carries the battery voltage (power-path MOSFET Q2). The external 100k/100k divider on GPIO5 from the first draft is **not needed** (the user's one read 0 V / negative: should be removed). Schematic: `files.waveshare.com/wiki/ESP32-C5-WIFI6-KIT-NXRX/ESP32-C5-WIFI6-KIT-NXRX-Schematic.pdf` |
 | Site network | `meParaDx` (phone hotspot, 2.4 GHz WPA2-Personal; channel changes 1/11). When it disappears the helmet falls back to setup mode. `STAFF` cannot be used (5 GHz only, WPA2-Enterprise) |
 | Addresses on meParaDx | Server PC 10.150.188.138, helmet 10.150.188.111, watch 10.150.188.99 (DHCP: may change) |
 | First PC | Port 8080 is taken by another program, so the server's HTTP page uses 8090 |

@@ -52,7 +52,7 @@ The MPU6050 is read directly through its I2C registers, so no MPU library is nee
 3. Give the helmet its Wi-Fi (next section).
 4. Leave the helmet on for **3 minutes in clean air**. The gas sensor R0 is calibrated automatically on the first boot and stored in flash.
    **Important:** if the firmware ran before the MQ-2 was wired, it calibrated R0 from a floating pin and stored a wrong value. After wiring the MQ-2, warm it up 3 minutes in clean air and send `cal` on the Serial Monitor.
-5. If the battery divider (wiring §1.8) is not fitted, set `BATTERY_SENSE_ENABLED` to `0`. Otherwise the floating pin reads ~0.5 V and raises a false `BATTERY_CRITICAL` alarm (3 beeps per minute).
+5. Battery level needs no wiring: the board's own divider on GPIO6 is used (wiring §1.8). Run `diag` to check all sensors: GPS data flow, a DHT11 read, raw ADC and the I2C bus.
 
 ## Wi-Fi setup
 

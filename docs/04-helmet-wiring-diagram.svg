@@ -26,7 +26,7 @@
 
   <!-- ============================== Title ============================== -->
   <text x="40" y="48" font-size="26" font-weight="700" fill="#111827">Smart Safety Helmet — helmet wiring diagram</text>
-  <text x="40" y="76" class="sub" font-size="14">Waveshare ESP32-C5-WIFI6-KIT-N16R8 · v0.3 · 2026-11-12 · pins follow ESP32-C5-DevKitC-1: check them against the board silkscreen before soldering</text>
+  <text x="40" y="76" class="sub" font-size="14">Waveshare ESP32-C5-WIFI6-KIT-N16R8 · v0.4 · 2026-11-16 (DHT11 on GPIO4, GPS RX on GPIO23) · pins follow ESP32-C5-DevKitC-1: check them against the board silkscreen before soldering</text>
 
   <!-- ============================== Board ============================== -->
   <rect x="715" y="132" width="70" height="26" rx="5" fill="#9ca3af" stroke="#4b5563"/>
@@ -45,8 +45,8 @@
     <circle cx="600" cy="286" r="5" fill="#6b7280"/><text x="612" y="290" class="bp-no">GPIO2 · strap</text>
     <circle cx="600" cy="314" r="5" fill="#6b7280"/><text x="612" y="318" class="bp-no">GPIO3 · strap</text>
     <circle cx="600" cy="342" r="5" fill="#9ca3af"/><text x="612" y="346" class="bp">GPIO0</text>
-    <circle cx="600" cy="370" r="5" fill="#111827" stroke="#d1d5db" stroke-dasharray="2 2"/><text x="612" y="374" class="bp">GPIO1 · INT (opt.)</text>
-    <circle cx="600" cy="398" r="5" fill="#0891b2"/><text x="612" y="402" class="bp-used">GPIO6 · MQ-2 AO</text>
+    <circle cx="600" cy="370" r="5" fill="#0891b2"/><text x="612" y="374" class="bp-used">GPIO1 · MQ-2 AO</text>
+    <circle cx="600" cy="398" r="5" fill="#7c3aed"/><text x="612" y="402" class="bp-used">GPIO6 · BAT (onboard)</text>
     <circle cx="600" cy="426" r="5" fill="#6b7280"/><text x="612" y="430" class="bp-no">GPIO7 · strap</text>
     <circle cx="600" cy="454" r="5" fill="#2563eb"/><text x="612" y="458" class="bp-used">GPIO8 · SDA</text>
     <circle cx="600" cy="482" r="5" fill="#d97706"/><text x="612" y="486" class="bp-used">GPIO9 · SCL</text>
@@ -64,11 +64,11 @@
     <circle cx="900" cy="258" r="5" fill="#6b7280"/><text x="888" y="262" text-anchor="end" class="bp-no">TX · UART0 log</text>
     <circle cx="900" cy="286" r="5" fill="#6b7280"/><text x="888" y="290" text-anchor="end" class="bp-no">RX · UART0 log</text>
     <circle cx="900" cy="314" r="5" fill="#16a34a"/><text x="888" y="318" text-anchor="end" class="bp-used">GPS RX1 · GPIO24</text>
-    <circle cx="900" cy="342" r="5" fill="#b45309"/><text x="888" y="346" text-anchor="end" class="bp-used">DHT11 · GPIO23</text>
+    <circle cx="900" cy="342" r="5" fill="#65a30d"/><text x="888" y="346" text-anchor="end" class="bp-used">GPS TX1 · GPIO23</text>
     <circle cx="900" cy="370" r="5" fill="#6b7280"/><text x="888" y="374" text-anchor="end" class="bp-no">PSRAM · GPIO15</text>
     <circle cx="900" cy="398" r="5" fill="#9ca3af"/><text x="888" y="402" text-anchor="end" class="bp">RGB LED · GPIO27</text>
-    <circle cx="900" cy="426" r="5" fill="#65a30d"/><text x="888" y="430" text-anchor="end" class="bp-used">GPS TX1 · GPIO4</text>
-    <circle cx="900" cy="454" r="5" fill="#7c3aed"/><text x="888" y="458" text-anchor="end" class="bp-used">BAT sense · GPIO5</text>
+    <circle cx="900" cy="426" r="5" fill="#b45309"/><text x="888" y="430" text-anchor="end" class="bp-used">DHT11 · GPIO4</text>
+    <circle cx="900" cy="454" r="5" fill="#9ca3af"/><text x="888" y="458" text-anchor="end" class="bp">spare · GPIO5</text>
     <circle cx="900" cy="482" r="5" fill="#6b7280"/><text x="888" y="486" text-anchor="end" class="bp-no">NC</text>
     <circle cx="900" cy="510" r="5" fill="#6b7280"/><text x="888" y="514" text-anchor="end" class="bp-no">strap · GPIO28</text>
     <circle cx="900" cy="538" r="5" fill="#9ca3af"/><text x="888" y="542" text-anchor="end" class="bp">GND</text>
@@ -116,9 +116,9 @@
   <path class="w" stroke="#111827" d="M430,348 L430,362"/>
   <g><rect x="408" y="362" width="44" height="20" rx="4" fill="#111827"/><text x="430" y="376" text-anchor="middle" class="tagt">GND</text></g>
   <!-- to GPIO6 -->
-  <path class="w" stroke="#0891b2" d="M430,285 L540,285 L540,398 L600,398"/>
+  <path class="w" stroke="#0891b2" d="M430,285 L540,285 L540,370 L600,370"/>
   <text x="548" y="342" class="lbl" fill="#0891b2">≤ 3.2 V</text>
-  <text x="110" y="398" class="muted">Optional: 100 nF from GPIO6 to GND (noise filter)</text>
+  <text x="110" y="398" class="muted">Optional: 100 nF from GPIO1 to GND (noise filter)</text>
 
   <!-- ============================== MPU6050 ============================== -->
   <rect class="box" x="110" y="410" width="210" height="172" rx="10"/>
@@ -135,7 +135,7 @@
   <path class="w" stroke="#d97706" d="M320,482 L600,482"/>
   <text x="460" y="475" text-anchor="middle" class="lbl" fill="#d97706">SCL</text>
   <path class="w" stroke="#6b7280" stroke-dasharray="6 5" d="M320,510 L350,510"/>
-  <g><rect x="352" y="500" width="118" height="20" rx="4" fill="#ffffff" stroke="#6b7280" stroke-dasharray="4 3"/><text x="411" y="514" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">→ GPIO1 (optional)</text></g>
+  <g><rect x="352" y="500" width="118" height="20" rx="4" fill="#ffffff" stroke="#6b7280" stroke-dasharray="4 3"/><text x="411" y="514" text-anchor="middle" font-size="11" font-weight="700" fill="#374151">not used (polled)</text></g>
   <path class="w" stroke="#ea580c" d="M320,538 L350,538"/>
   <g><rect x="352" y="528" width="42" height="20" rx="4" fill="#ea580c"/><text x="373" y="542" text-anchor="middle" class="tagt">3V3</text></g>
   <path class="w" stroke="#111827" d="M320,566 L350,566"/>
@@ -192,8 +192,8 @@
   <g><rect x="1106" y="238" width="44" height="20" rx="4" fill="#111827"/><text x="1128" y="252" text-anchor="middle" class="tagt">GND</text></g>
   <path class="w" stroke="#16a34a" d="M1180,314 L900,314"/>
   <text x="1080" y="307" text-anchor="middle" class="lbl" fill="#16a34a">GPS TX → ESP RX1</text>
-  <path class="w" stroke="#65a30d" d="M1180,350 L1050,350 L1050,426 L900,426"/>
-  <text x="1115" y="343" text-anchor="middle" class="lbl" fill="#65a30d">GPS RX ← ESP TX1</text>
+  <path class="w" stroke="#65a30d" stroke-dasharray="7 5" d="M1180,350 L1060,350 L1060,342 L900,342"/>
+  <text x="1055" y="368" text-anchor="middle" class="lbl" fill="#65a30d">GPS RX ← ESP TX1 (optional)</text>
 
   <!-- ============================== DHT11 ============================== -->
   <rect class="box" x="1180" y="420" width="210" height="140" rx="10"/>
@@ -206,28 +206,20 @@
   <g><rect x="1108" y="480" width="42" height="20" rx="4" fill="#ea580c"/><text x="1129" y="494" text-anchor="middle" class="tagt">3V3</text></g>
   <path class="w" stroke="#111827" d="M1180,540 L1152,540"/>
   <g><rect x="1106" y="530" width="44" height="20" rx="4" fill="#111827"/><text x="1128" y="544" text-anchor="middle" class="tagt">GND</text></g>
-  <!-- DATA to GPIO23, hops over the GPS RX wire -->
-  <path class="w" stroke="#b45309" d="M1180,515 L1000,515 L1000,432 A6,6 0 0 1 1000,420 L1000,342 L900,342"/>
+  <!-- DATA to GPIO4 -->
+  <path class="w" stroke="#b45309" d="M1180,515 L1000,515 L1000,426 L900,426"/>
   <text x="1008" y="480" class="lbl" fill="#b45309">DATA</text>
   <text x="1008" y="580" class="muted">Bare 4-pin DHT11: add 10 kΩ DATA → 3V3</text>
 
   <!-- ============================== Battery sense ============================== -->
   <rect class="frame" x="930" y="600" width="330" height="190" rx="10"/>
-  <text x="944" y="624" class="ttl">Battery sense (optional)</text>
-  <text x="944" y="642" class="sub">skip if not fitted: set BATTERY_SENSE_ENABLED 0</text>
-  <path class="w" stroke="#7c3aed" d="M900,454 L950,454 L950,670"/>
-  <circle cx="950" cy="670" r="4.5" fill="#7c3aed"/>
-  <path class="sym" d="M950,670 L975,670"/>
-  <path class="sym" d="M975,670 l5,-6 l10,12 l10,-12 l10,12 l10,-12 l10,12 l5,-6"/>
-  <text x="1005" y="658" text-anchor="middle" class="lbl">R5 100 kΩ</text>
-  <path class="sym" d="M1035,670 L1058,670"/>
-  <g><rect x="1060" y="660" width="44" height="20" rx="4" fill="#111827"/><text x="1082" y="674" text-anchor="middle" class="tagt">GND</text></g>
-  <path class="sym" d="M950,670 L950,685"/>
-  <path class="sym" d="M950,685 l-6,4 l12,8 l-12,8 l12,8 l-12,8 l12,8 l-6,4"/>
-  <text x="962" y="715" class="lbl">R4 100 kΩ</text>
-  <path class="w" stroke="#7c3aed" d="M950,733 L950,748"/>
-  <g><rect x="922" y="748" width="56" height="20" rx="4" fill="#7c3aed"/><text x="950" y="762" text-anchor="middle" class="tagt">VBAT+</text></g>
-  <text x="992" y="762" class="muted">+100 nF GPIO5 → GND · 4.2 V → 2.1 V</text>
+  <text x="944" y="624" class="ttl">Battery sense: ON THE BOARD</text>
+  <text x="944" y="642" class="sub">nothing to wire (Waveshare schematic, block "BAT")</text>
+  <text x="944" y="674" class="lbl">BAT → R10 200 kΩ → <tspan font-weight="700" fill="#7c3aed">GPIO6</tspan> → R16 100 kΩ → GND</text>
+  <text x="944" y="698" class="lbl">4.2 V → 1.4 V · firmware: V = ADC × 3</text>
+  <text x="944" y="722" class="lbl">Measured: 1368 mV → 4.10 V (90 %)</text>
+  <text x="944" y="752" class="muted">No external divider on GPIO5 (remove it).</text>
+  <text x="944" y="770" class="muted">Charger IC: ETA6098 (USB-C), red LED = charging</text>
 
   <!-- ============================== Legend ============================== -->
   <rect x="1280" y="600" width="190" height="190" rx="10" fill="#ffffff" stroke="#d1d5db"/>
@@ -285,7 +277,7 @@
   <text x="760" y="1040" class="note">2. All grounds are common: battery −, board, step-up, sensors, Q1 emitter.</text>
   <text x="58" y="1064" class="note">3. Never feed 5 V into a GPIO: MQ-2 AO goes through R1/R2. Check GPIO6 stays ≤ 3.3 V.</text>
   <text x="760" y="1064" class="note">4. SW1 must be ON while charging through USB-C.</text>
-  <text x="58" y="1088" class="note">5. The board's 5V pin is dead on battery: power the MQ-2 and buzzer from the step-up.</text>
+  <text x="58" y="1088" class="note">5. On battery the board's "5V" pin carries only the battery voltage: power the MQ-2 and buzzer from the step-up.</text>
   <text x="760" y="1088" class="note">6. Check the polarity of the MX1.25 battery plug against the board.</text>
   <text x="58" y="1110" class="muted">Details: docs/02-wiring.md · firmware pins: firmware/helmet/config.h</text>
 </svg>

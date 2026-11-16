@@ -18,12 +18,14 @@ Document version: 0.2 (draft) · Date: 2026-11-11
 |---|---|---|---|
 | **GPIO8** | I2C SDA | MPU6050 SDA | |
 | **GPIO9** | I2C SCL | MPU6050 SCL | |
-| **GPIO1** | Interrupt input | MPU6050 INT | Optional (see note C) |
-| **GPIO6** | ADC1_CH5 | MQ-2 AO **through a voltage divider** | Divider is mandatory |
-| **GPIO5** | ADC1_CH4 | Battery voltage divider | Only if the board has no battery sense (note B) |
-| **GPIO23** | Digital I/O | DHT11 DATA | 10 kΩ pull-up to 3.3 V (usually already on 3-pin modules) |
+| **GPIO1** | ADC1_CH0 | MQ-2 AO **through a voltage divider** | Divider is mandatory. Free because the 32 kHz crystal is not fitted (note C) |
+| **GPIO6** | ADC1_CH5 | **Battery sense, ON THE BOARD** | Waveshare's own divider: BAT → R10 200k → GPIO6 → R16 100k → GND. Nothing to wire. Do not use GPIO6 for anything else |
+| GPIO5 | ADC1_CH4 | spare | No external battery divider needed any more |
+| **GPIO4** | Digital I/O | DHT11 DATA | 10 kΩ pull-up to 3.3 V (usually already on 3-pin modules) |
 | **GPIO24** | UART1 RX | ATGM336H **TX** | Crossed: module TX → ESP RX |
-| **GPIO4** | UART1 TX | ATGM336H **RX** | Crossed: module RX ← ESP TX |
+| **GPIO23** | UART1 TX | ATGM336H **RX** | Crossed: module RX ← ESP TX. Optional: the firmware only listens to the GPS |
+
+> Pins updated on 2026-11-16 to match the built helmet (DHT11 and GPS RX were swapped compared with the first draft; both pins are equally suitable).
 | **GPIO10** | Digital output | Buzzer transistor base (through 1 kΩ) | |
 | GPIO27 | — | Onboard RGB LED | Already on the board, used as status LED |
 
@@ -65,7 +67,7 @@ Document version: 0.2 (draft) · Date: 2026-11-11
 ```
  5V RAIL ──────────► MQ-2 VCC
  GND ──────────────► MQ-2 GND
- MQ-2 AO ──[R1 10kΩ]──┬──► GPIO6 (ADC)
+ MQ-2 AO ──[R1 10kΩ]──┬──► GPIO1 (ADC)
                       │
                    [R2 18kΩ]
                       │
@@ -73,8 +75,8 @@ Document version: 0.2 (draft) · Date: 2026-11-11
  MQ-2 DO ── not used
 ```
 
-- Voltage at GPIO6 = AO × 18k / (10k + 18k) → 5.0 V becomes **about 3.2 V**, safe for the ESP32.
-- Add a **100 nF** capacitor from GPIO6 to GND to reduce noise (optional, recommended).
+- Voltage at GPIO1 = AO × 18k / (10k + 18k) → 5.0 V becomes **about 3.2 V**, safe for the ESP32.
+- Add a **100 nF** capacitor from GPIO1 to GND to reduce noise (optional, recommended).
 - The firmware multiplies the ADC value back (× 28/18) to get the real AO voltage.
 
 ### 1.4 MPU6050 (GY-521)
@@ -85,7 +87,7 @@ Document version: 0.2 (draft) · Date: 2026-11-11
 | GND | GND |
 | SCL | GPIO9 |
 | SDA | GPIO8 |
-| INT | GPIO1 (optional) |
+| INT | not used (the firmware polls the MPU6050) |
 | AD0 | GND (or leave open; I2C address = 0x68) |
 | XDA, XCL | not used |
 
@@ -96,7 +98,7 @@ The GY-521 module has its own regulator and I2C pull-ups, so it is safe at 3.3 V
 | DHT11 (3-pin module) | Connect to |
 |---|---|
 | VCC (+) | 3V3 |
-| DATA (out) | GPIO23 |
+| DATA (out) | GPIO4 |
 | GND (−) | GND |
 
 For a bare 4-pin DHT11: add a **10 kΩ resistor from DATA to 3V3** and leave pin 3 unconnected.
@@ -108,7 +110,7 @@ For a bare 4-pin DHT11: add a **10 kΩ resistor from DATA to 3V3** and leave pin
 | VCC | 3V3 |
 | GND | GND |
 | TX | GPIO24 (ESP RX) |
-| RX | GPIO4 (ESP TX) |
+| RX | GPIO23 (ESP TX, optional) |
 | PPS | not used |
 
 - Default **9600 baud**, NMEA output.
@@ -133,25 +135,29 @@ An **active** buzzer (has its own oscillator and sounds with plain DC), powered 
 - **D1** protects the transistor from the buzzer coil's reverse voltage spike.
 - GPIO10 HIGH = buzzer on.
 
-### 1.8 Battery sense (if needed)
+### 1.8 Battery sense (built into the board, nothing to wire)
+
+From the official schematic (`ESP32-C5-WIFI6-KIT-NXRX-Schematic.pdf`, block "BAT"):
 
 ```
- Battery (+) (after switch) ──[R4 100kΩ]──┬──► GPIO5 (ADC)
-                                          │
-                                      [R5 100kΩ]   ║ C 100nF to GND
-                                          │
-                                         GND
+ BAT (battery +) ──[R10 200kΩ]──┬──► BAT_ADC ──[R39 0Ω]──► GPIO6 (ADC1_CH5)
+                                │
+                            [R16 100kΩ]   ║ C14/C15 100nF to GND
+                                │
+                               GND
 ```
 
-- 4.2 V (full) becomes 2.1 V at GPIO5. Leakage about 20 µA.
-- Firmware: battery voltage = ADC voltage × 2.
+- 4.2 V (full) becomes 1.4 V at GPIO6. Firmware: battery voltage = ADC voltage × 3.
+- Measured on the helmet (2026-11-16): 1368 mV → **4.10 V (90 %)**.
+- The early design had an external 100k/100k divider on GPIO5. It is **not needed**: remove it.
 
-### 1.9 Hardware checks (on the Waveshare schematic)
+### 1.9 Hardware facts from the Waveshare schematic
 
-- **A. MX1.25 battery connector polarity:** check the +/− marking on the board.
-- **B. Onboard battery sense:** if the board already has a battery divider to a GPIO, skip circuit 1.8; GPIO5 becomes a spare pin.
-- **C. 32 kHz crystal:** GPIO0/GPIO1 double as 32 kHz crystal pins. If the board fits a 32 kHz crystal, **do not use GPIO1**. The MPU6050 INT may stay unconnected because the firmware polls the MPU6050.
-- **D. Board 5V pin:** on battery alone the board's 5V pin is probably dead. The MQ-2 and buzzer **must** be powered from the step-up, not from the board's 5V pin.
+- **A. Battery connector:** J1, PH1.25 2-pin (MX1.25-style). Check the +/− marking before plugging in; battery leads are not standardised.
+- **B. Charger:** ETA6098 charges the LiPo from USB-C (red LED3 = charging). It has no fuel gauge; the battery level comes from the GPIO6 divider above.
+- **C. 32 kHz crystal (Y1) is not fitted**, so GPIO0 and GPIO1 are free. GPIO1 is used for the MQ-2.
+- **D. Board 5V pin:** a power-path MOSFET (Q2) feeds the 5V rail from the **battery** when USB is unplugged, so on battery the "5V" pin carries only the battery voltage (3.0–4.2 V), not 5 V. The MQ-2 and buzzer **must** be powered from the step-up.
+- **E. Battery on the header:** pin 16 of both headers is BAT (raw battery voltage).
 
 ---
 

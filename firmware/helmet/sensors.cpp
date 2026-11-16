@@ -230,6 +230,9 @@ static void batteryUpdate() {
 }
 
 // ============================================================== Public =======
+static void printDiag();
+static volatile bool s_diagRequest = false;
+
 void sensorsBegin() {
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL, 400000);
   s_mpuOk = mpuInit();
@@ -276,6 +279,7 @@ FallEvent sensorsUpdate(uint32_t now) {
   }
 
   gpsUpdate(now);
+  if (s_diagRequest) { s_diagRequest = false; printDiag(); }
 
   if (now >= s_nextGas)     { s_nextGas = now + GAS_SAMPLE_INTERVAL_MS; gasUpdate(now); }
   if (now >= s_nextDht)     { s_nextDht = now + DHT_INTERVAL_MS;        dhtUpdate(); }
@@ -284,6 +288,50 @@ FallEvent sensorsUpdate(uint32_t now) {
   return evt;
 }
 
+// =========================================================== Diagnostics ====
+static void printDiag() {
+  Serial.println("============ HELMET DIAGNOSTICS ============");
+  // GPS: is any NMEA data arriving on UART1?
+  Serial.printf("GPS  : chars %lu, sentences ok %lu, checksum fail %lu, with fix %lu, sats %s\n",
+                (unsigned long)s_gps.charsProcessed(), (unsigned long)s_gps.passedChecksum(),
+                (unsigned long)s_gps.failedChecksum(), (unsigned long)s_gps.sentencesWithFix(),
+                s_gps.satellites.isValid() ? String(s_gps.satellites.value()).c_str() : "unknown");
+  if (s_gps.charsProcessed() == 0)
+    Serial.printf("       -> no data: check GPS TX -> GPIO%d, GPS RX -> GPIO%d, 3V3/GND, %d baud\n",
+                  PIN_GPS_RX, PIN_GPS_TX, GPS_BAUD);
+  else if (s_gps.passedChecksum() == 0)
+    Serial.println("       -> data but no valid sentence: wrong baud rate or noise");
+  else if (s_gps.sentencesWithFix() == 0)
+    Serial.println("       -> module OK, no fix yet: needs open sky (first fix can take minutes)");
+
+  // DHT11: one forced read
+  bool ok = s_dht.read(true);
+  float h = s_dht.readHumidity(), t = s_dht.readTemperature();
+  Serial.printf("DHT11: pin GPIO%d read %s, temp %.1f C, humidity %.0f %%, line level now %d\n",
+                PIN_DHT, ok ? "OK" : "FAILED", t, h, digitalRead(PIN_DHT));
+  if (!ok)
+    Serial.println("       -> check DATA pin, 3V3/GND, and a 10k pull-up DATA -> 3V3 (3-pin modules have one)");
+
+  // Raw ADC
+  uint32_t bat = readMilliVoltsAvg(PIN_BATTERY_SENSE, 16), gas = readMilliVoltsAvg(PIN_MQ2_AO, 16);
+  Serial.printf("ADC  : GPIO%d (battery divider) %lu mV -> battery %.2f V | GPIO%d (MQ-2) %lu mV\n",
+                PIN_BATTERY_SENSE, (unsigned long)bat, bat / 1000.0f * BATTERY_DIVIDER_RATIO,
+                PIN_MQ2_AO, (unsigned long)gas);
+  if (bat < 50)
+    Serial.println("       -> ~0 V at the divider: battery not connected/switched on, or the top 100k not on battery +");
+
+  // I2C scan
+  Serial.printf("I2C  : SDA GPIO%d, SCL GPIO%d, found:", PIN_I2C_SDA, PIN_I2C_SCL);
+  int found = 0;
+  for (uint8_t a = 1; a < 127; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) { Serial.printf(" 0x%02X", a); found++; }
+  }
+  Serial.println(found ? "" : " none");
+  Serial.println("=============================================");
+}
+
+void  sensorsRequestDiag() { s_diagRequest = true; }
 void  sensorsRequestGasCalibration() { s_calRequest = true; s_calCount = 0; s_calSum = 0; }
 float sensorsGasR0()  { return s_gasR0; }
 bool  sensorsMpuOk()  { return s_mpuOk; }
