@@ -5,13 +5,13 @@
 #include <stdint.h>
 
 // ------------------------------------------------------------------ Pairing --
-// MAC (Wi-Fi STA) of the paired helmet, from its serial log ("Helmet MAC ...").
-static const uint8_t SSH_HELMET_MAC[6] = {0x38, 0x44, 0xBE, 0xAA, 0x43, 0x48};
-
-// ESP-NOW encryption keys, exactly 16 characters, identical to firmware/helmet/config.h.
-// They also protect Wi-Fi passwords shared between watch and helmet: change before field use.
+// The watch is NOT paired by default. The helmet it works with (its MAC and a random key made for
+// this pair) is stored in flash by the serial command `pair <helmet MAC> <key>` (see the dashboard's
+// USB setup page); `unpair` forgets it.
+//
+// Network-wide ESP-NOW key, exactly 16 characters, identical to firmware/helmet/config.h. It only
+// protects the exchange of the per-pair key: change it before field use.
 #define SSH_ESPNOW_PMK            "SSH-PMK-key-0001"
-#define SSH_ESPNOW_LMK            "SSH-LMK-key-0001"
 
 // ------------------------------------------------------------------ Timing ---
 #define SSH_HEARTBEAT_MS          1000

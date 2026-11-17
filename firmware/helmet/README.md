@@ -44,8 +44,7 @@ The MPU6050 is read directly through its I2C registers, so no MPU library is nee
 
 1. Open `config.h` and check:
    - `HELMET_ID`, `MQTT_USER`, `MQTT_PASSWORD` (must match `helmets` in `server/config.json`)
-   - `ESPNOW_PMK` and `ESPNOW_LMK` (**exactly 16 characters** each, identical in the wrist app)
-   - `WRIST_MAC`: already set to the project watch (`90:70:69:FE:A4:58`). Change it if you pair another watch.
+   - `ESPNOW_PMK` (**exactly 16 characters**, identical in the wrist app). The watch is **not** set in `config.h`: the helmet is unpaired by default; pair it with `pair <watch MAC> <32 hex key>` or the wizard on the dashboard's USB setup page (see "Serial Monitor commands").
    - `SETUP_AP_PASSWORD`: password of the setup hotspot (change it)
    - The Wi-Fi name/password are **not** in `config.h`; see "Wi-Fi setup" below.
 2. Upload, then open the Serial Monitor (115200) and note the `Helmet MAC ...` line. It goes into the wrist app's configuration.
@@ -91,6 +90,7 @@ Serial commands: `wifi` shows the settings, `setup` opens the setup hotspot, `wi
 | `ack` | acknowledge alarms (as if from the Control Room) |
 | `buzz` | sound the buzzer for 3 seconds |
 | `log` / `log on` / `log off` | background log lines (MQTT, ESP-NOW, alarms, Wi-Fi events): **off by default**; answers to commands always print |
+| `pair <watch MAC> <32 hex key>` / `unpair` | pair with a watch (kept in flash; unpaired by default). Use the same key on the watch |
 | `buzzstop` | stop the locate / test buzzer (an active alarm needs `ack`) |
 | `status` | all helmet data as one line of JSON |
 | `mpu` | 30 s monitor of the acceleration and the fall-detector phase |

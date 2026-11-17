@@ -26,6 +26,8 @@ struct Snapshot {
     bool     link = false;              // helmet heard within the timeout
     uint8_t  channel = 0;
     uint8_t  watch_mac[6] = {};
+    bool     paired = false;            // a helmet is paired (unpaired by default)
+    uint8_t  helmet_mac[6] = {};        // the paired helmet
 
     // Watch Wi-Fi + battery (from Waveshare's system_status)
     bool     wifi_connected = false;
@@ -62,6 +64,8 @@ bool      snapshot(Snapshot &out);
 
 void requestSos();
 void requestWake();                 // wake the screen (serial command)
+bool pairWith(const uint8_t mac[6], const uint8_t lmk[16]);   // pair with a helmet (saved in flash)
+void unpair();                      // forget the helmet
 void consoleStart();                // serial console on the USB port (ssh_console.cpp)
 void requestAlarmAck(uint8_t code);   // wearer pressed OK on an alarm card
 void requestSosCancel();    // wearer holds the cancel button after an SOS

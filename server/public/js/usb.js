@@ -26,7 +26,7 @@ function log (text) {
 function setConnected (on, text) {
   $('conn-dot').className = on ? 'dot ok' : 'dot'
   $('conn-text').textContent = text
-  for (const id of ['btn-save', 'btn-show', 'btn-forget', 'btn-send', 'btn-scan', 'cmd']) $(id).disabled = !on
+  for (const id of ['btn-save', 'btn-show', 'btn-forget', 'btn-send', 'btn-scan', 'cmd', 'btn-readmac', 'btn-pair', 'btn-unpair']) $(id).disabled = !on
   $('btn-connect').disabled = on
   $('btn-disconnect').disabled = !on
   $('kind').disabled = on
@@ -34,7 +34,8 @@ function setConnected (on, text) {
 
 async function send (line) {
   if (!writer) return
-  log('> ' + line + '\n')
+  // The pairing key is a secret: do not show it in the console
+  log('> ' + (line.startsWith('pair ') ? line.replace(/ [0-9a-fA-F]{32}$/, ' ********') : line) + '\n')
   await writer.write(new TextEncoder().encode(line + '\n'))
 }
 
@@ -81,7 +82,63 @@ function updateHostHint () {
 $('pick').addEventListener('change', () => { if ($('pick').value) { $('ssid').value = $('pick').value; updateHostHint() } })
 $('ssid').addEventListener('input', updateHostHint)
 
+// ------------------------------------------------------------ Pairing --
+// The MACs read from the two devices and the random pairing key survive a page reload (this tab only)
+function loadPair () {
+  try { return JSON.parse(sessionStorage.getItem('ssh-pairing')) || {} } catch { return {} }
+}
+function savePair (p) { try { sessionStorage.setItem('ssh-pairing', JSON.stringify(p)) } catch {} }
+let pairState = loadPair()
+if (!pairState.key) {
+  pairState.key = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  savePair(pairState)
+}
+function updatePairNote (extra) {
+  const part = (k, n) => n + ': ' + (pairState[k] ? pairState[k] : 'not read yet')
+  $('pair-note').textContent = part('helmet', 'Helmet') + '.  ' + part('watch', 'Watch') + '.' + (extra ? '  ' + extra : '')
+}
+updatePairNote()
+
+function handleDeviceJson (j) {
+  if (!j.mac) return
+  const kind = $('kind').value
+  pairState[kind] = j.mac
+  savePair(pairState)
+  const peer = j.paired ? ('paired with ' + (j.peer_mac || j.helmet_mac)) : 'not paired'
+  updatePairNote('This ' + kind + ' is ' + peer + '.')
+  const other = kind === 'helmet' ? 'watch' : 'helmet'
+  if (j.paired && pairState[other] && (j.peer_mac || j.helmet_mac || '').toUpperCase() === pairState[other].toUpperCase()) {
+    pairState['done-' + kind] = true
+    savePair(pairState)
+    if (pairState['done-helmet'] && pairState['done-watch']) {
+      updatePairNote('Both devices are paired with each other.')
+      pairState = { key: [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('') }
+      savePair(pairState) // a new key for the next pair
+    }
+  }
+}
+
+$('btn-readmac').addEventListener('click', () => send('status'))
+$('btn-pair').addEventListener('click', async () => {
+  const kind = $('kind').value
+  const other = kind === 'helmet' ? 'watch' : 'helmet'
+  if (!pairState[other]) { alert('Read the ' + other + ' first: connect it and press "Read this device".'); return }
+  await send('pair ' + pairState[other] + ' ' + pairState.key)
+  setTimeout(() => send('status'), 1200)
+})
+$('btn-unpair').addEventListener('click', () => {
+  if (confirm('Unpair this device? It stops talking to its partner until it is paired again.')) {
+    send('unpair')
+    delete pairState['done-' + $('kind').value]
+    setTimeout(() => send('status'), 800)
+  }
+})
+
 function handleScanLine (line) {
+  if (line.startsWith('{') && !line.startsWith('{"scan"')) {
+    try { handleDeviceJson(JSON.parse(line)) } catch { /* partial line */ }
+    return
+  }
   if (!line.startsWith('{"scan"')) return
   try {
     const seen = new Map()

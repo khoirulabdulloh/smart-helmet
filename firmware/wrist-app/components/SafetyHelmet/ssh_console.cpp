@@ -43,6 +43,39 @@ void out(const char *fmt, ...)
     usb_serial_jtag_write_bytes(buf, n, pdMS_TO_TICKS(100));
 }
 
+// ---- Pairing helpers: "AA:BB:CC:DD:EE:FF" and a 32-character hex key
+bool parseMac(const char *s, uint8_t out[6])
+{
+    unsigned v[6];
+    if (sscanf(s, "%x:%x:%x:%x:%x:%x", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) != 6) {
+        return false;
+    }
+    for (int i = 0; i < 6; i++) {
+        if (v[i] > 255) {
+            return false;
+        }
+        out[i] = (uint8_t)v[i];
+    }
+    return true;
+}
+
+bool parseKey(const char *s, uint8_t out[16])
+{
+    if (strlen(s) != 32) {
+        return false;
+    }
+    for (int i = 0; i < 16; i++) {
+        char b[3] = {s[2 * i], s[2 * i + 1], 0};
+        char *end = nullptr;
+        const long v = strtol(b, &end, 16);
+        if (*end) {
+            return false;
+        }
+        out[i] = (uint8_t)v;
+    }
+    return true;
+}
+
 // Long strings do not fit the 512-byte buffer of out(): write them in pieces
 void outRaw(const char *text)
 {
@@ -95,7 +128,13 @@ void printStatusJson()
         out("{\"error\":\"service not ready\"}\r\n");
         return;
     }
-    out("{\"log\":%s,\"uptime_s\":%lld,\"battery\":%d,\"charging\":%s,\"wifi\":%s,\"ssid\":\"%s\",\"radio_on\":%s,"
+    out("{\"mac\":\"%02X:%02X:%02X:%02X:%02X:%02X\",\"paired\":%s,\"helmet_mac\":\"", s.watch_mac[0], s.watch_mac[1],
+        s.watch_mac[2], s.watch_mac[3], s.watch_mac[4], s.watch_mac[5], s.paired ? "true" : "false");
+    if (s.paired) {
+        out("%02X:%02X:%02X:%02X:%02X:%02X", s.helmet_mac[0], s.helmet_mac[1], s.helmet_mac[2], s.helmet_mac[3],
+            s.helmet_mac[4], s.helmet_mac[5]);
+    }
+    out("\",\"log\":%s,\"uptime_s\":%lld,\"battery\":%d,\"charging\":%s,\"wifi\":%s,\"ssid\":\"%s\",\"radio_on\":%s,"
         "\"espnow\":%s,\"helmet_link\":%s,\"channel\":%u,",
         s_log_on ? "true" : "false", (long long)(esp_timer_get_time() / 1000000), s.battery,
         s.charging ? "true" : "false",
@@ -133,6 +172,12 @@ void printInfo()
     out("------------------------------------------------\r\n");
     out("Watch MAC %02X:%02X:%02X:%02X:%02X:%02X  uptime %lld s\r\n", s.watch_mac[0], s.watch_mac[1], s.watch_mac[2],
         s.watch_mac[3], s.watch_mac[4], s.watch_mac[5], (long long)(esp_timer_get_time() / 1000000));
+    if (s.paired) {
+        out("Paired helmet %02X:%02X:%02X:%02X:%02X:%02X\r\n", s.helmet_mac[0], s.helmet_mac[1], s.helmet_mac[2],
+            s.helmet_mac[3], s.helmet_mac[4], s.helmet_mac[5]);
+    } else {
+        out("Not paired with a helmet (use: pair <helmet MAC> <key>)\r\n");
+    }
     out("Battery %d %%%s\r\n", s.battery, s.charging ? " (charging)" : "");
     out("Wi-Fi %s \"%s\"  radio %s  ESP-NOW %s  helmet link %s  channel %u\r\n",
         s.wifi_connected ? "connected" : "not connected", s.wifi_ssid, s.radio_on ? "on" : "off",
@@ -208,7 +253,7 @@ void handleLine(char *line)
         return;
     }
     if (strcmp(line, "help") == 0) {
-        out("Commands: help | info | status | log [on|off] | wifi | wifiscan | wifiset {json} | wififorget | sos | soscancel | ack <code> | wake | reboot\r\n");
+        out("Commands: help | info | status | log [on|off] | pair <helmet MAC> <key> | unpair | wifi | wifiscan | wifiset {json} | wififorget | sos | soscancel | ack <code> | wake | reboot\r\n");
     } else if (strcmp(line, "log on") == 0 || strcmp(line, "log off") == 0 || strcmp(line, "log") == 0) {
         if (strcmp(line, "log on") == 0) {
             s_log_on = true;
@@ -218,6 +263,19 @@ void handleLine(char *line)
             esp_log_level_set("*", ESP_LOG_NONE);
         }
         out("[LOG] ESP-IDF log lines %s\r\n", s_log_on ? "ON (log off to stop)" : "OFF (log on to see events)");
+    } else if (strncmp(line, "pair ", 5) == 0) {       // pair <helmet MAC> <32 hex key>
+        char macText[32] = {};
+        char keyText[48] = {};
+        uint8_t mac[6], key[16];
+        if (sscanf(line + 5, "%31s %47s", macText, keyText) == 2 && parseMac(macText, mac) && parseKey(keyText, key) &&
+                pairWith(mac, key)) {
+            out("[PAIR] paired with helmet %s\r\n", macText);
+        } else {
+            out("[PAIR] failed. Usage: pair AA:BB:CC:DD:EE:FF <32 hex characters>\r\n");
+        }
+    } else if (strcmp(line, "unpair") == 0) {
+        unpair();
+        out("[PAIR] unpaired: the watch no longer talks to any helmet\r\n");
     } else if (strcmp(line, "info") == 0) {
         printInfo();
     } else if (strcmp(line, "status") == 0) {

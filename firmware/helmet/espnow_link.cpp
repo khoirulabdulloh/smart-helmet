@@ -4,6 +4,7 @@
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include <esp_mac.h>
+#include <Preferences.h>
 #include "config.h"
 #include "protocol.h"
 #include "wifi_manager.h"
@@ -48,9 +49,74 @@ static void fillHeader(PktHeader &h, PacketType type) {
   h.seq = ++s_txSeq;
 }
 
+// ---- Pairing: the watch's MAC and the per-pair key live in flash; unpaired by default
+static Preferences s_pairPrefs;
+static uint8_t     s_wristMac[6] = {};
+static uint8_t     s_lmk[16] = {};
+static bool        s_paired = false;
+
+static bool macIsZero(const uint8_t *m) {
+  for (int i = 0; i < 6; i++) if (m[i]) return false;
+  return true;
+}
+
+static void loadPair() {
+  s_pairPrefs.begin("pair", false);
+  uint8_t mac[6], lmk[16];
+  if (s_pairPrefs.getBytes("mac", mac, 6) == 6 && s_pairPrefs.getBytes("lmk", lmk, 16) == 16 && !macIsZero(mac)) {
+    memcpy(s_wristMac, mac, 6);
+    memcpy(s_lmk, lmk, 16);
+    s_paired = true;
+  }
+}
+
+static bool addWristPeer() {
+  esp_now_peer_info_t peer = {};
+  memcpy(peer.peer_addr, s_wristMac, 6);
+  peer.channel = 0;                 // 0 = follow the current Wi-Fi channel
+  peer.ifidx = WIFI_IF_STA;
+  peer.encrypt = true;
+  memcpy(peer.lmk, s_lmk, ESP_NOW_KEY_LEN);
+  return esp_now_add_peer(&peer) == ESP_OK || esp_now_is_peer_exist(s_wristMac);
+}
+
+bool espnowPaired() { return s_paired; }
+void espnowOwnMac(uint8_t out[6]) { esp_read_mac(out, ESP_MAC_WIFI_STA); }
+void espnowPeerMac(uint8_t out[6]) { memcpy(out, s_wristMac, 6); }
+
+static void forgetLinkState() {
+  for (int c = 0; c < ALARM_COUNT; c++) s_pend[c].used = false;
+  StateLock lock;
+  g_state.wristLastSeen = 0;
+  g_state.wristLink = false;
+}
+
+bool espnowPair(const uint8_t mac[6], const uint8_t lmk[16]) {
+  if (!s_ready || macIsZero(mac)) return false;
+  if (s_paired) esp_now_del_peer(s_wristMac);
+  memcpy(s_wristMac, mac, 6);
+  memcpy(s_lmk, lmk, 16);
+  if (!addWristPeer()) { s_paired = false; return false; }
+  s_pairPrefs.putBytes("mac", s_wristMac, 6);
+  s_pairPrefs.putBytes("lmk", s_lmk, 16);
+  s_paired = true;
+  forgetLinkState();
+  return true;
+}
+
+void espnowUnpair() {
+  if (s_paired && s_ready) esp_now_del_peer(s_wristMac);
+  s_paired = false;
+  memset(s_wristMac, 0, 6);
+  memset(s_lmk, 0, 16);
+  s_pairPrefs.remove("mac");
+  s_pairPrefs.remove("lmk");
+  forgetLinkState();
+}
+
 static bool sendToWrist(const void *pkt, size_t len) {
-  if (!s_ready) return false;
-  return esp_now_send(WRIST_MAC, (const uint8_t *)pkt, len) == ESP_OK;
+  if (!s_ready || !s_paired) return false;
+  return esp_now_send(s_wristMac, (const uint8_t *)pkt, len) == ESP_OK;
 }
 
 static void sendAck(uint16_t seq, uint8_t type) {
@@ -61,47 +127,38 @@ static void sendAck(uint16_t seq, uint8_t type) {
   sendToWrist(&a, sizeof(a));
 }
 
-static bool macIsZero(const uint8_t *m) {
-  for (int i = 0; i < 6; i++) if (m[i]) return false;
-  return true;
-}
-
 bool espnowBegin() {
   s_rxQueue = xQueueCreate(16, sizeof(RxItem));
   uint8_t mac[6];
-  esp_read_mac(mac, ESP_MAC_WIFI_STA);   // read from eFuse: valid even before Wi-Fi is up
-  Serial.printf("[ESPNOW] Helmet MAC (put it in HELMET_MAC of the wrist app): "
-                "%02X:%02X:%02X:%02X:%02X:%02X\n", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  espnowOwnMac(mac);                     // read from eFuse: valid even before Wi-Fi is up
+  Serial.printf("[ESPNOW] Helmet MAC %02X:%02X:%02X:%02X:%02X:%02X\n",
+                mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
 
-  if (macIsZero(WRIST_MAC)) {
-    Serial.println("[ESPNOW] WRIST_MAC not set in config.h - wrist link disabled");
-    return false;
-  }
   if (esp_now_init() != ESP_OK) {
     Serial.println("[ESPNOW] esp_now_init failed");
     return false;
   }
   esp_now_set_pmk((const uint8_t *)ESPNOW_PMK);
   esp_now_register_recv_cb(onRecv);
-
-  esp_now_peer_info_t peer = {};
-  memcpy(peer.peer_addr, WRIST_MAC, 6);
-  peer.channel = 0;                 // 0 = follow the current Wi-Fi channel
-  peer.ifidx = WIFI_IF_STA;
-  peer.encrypt = true;
-  memcpy(peer.lmk, ESPNOW_LMK, ESP_NOW_KEY_LEN);
-  if (esp_now_add_peer(&peer) != ESP_OK) {
-    Serial.println("[ESPNOW] failed to add the wrist peer");
-    return false;
-  }
   s_ready = true;
-  Serial.printf("[ESPNOW] Ready. Wrist: %02X:%02X:%02X:%02X:%02X:%02X\n",
-                WRIST_MAC[0], WRIST_MAC[1], WRIST_MAC[2], WRIST_MAC[3], WRIST_MAC[4], WRIST_MAC[5]);
+
+  loadPair();
+  if (!s_paired) {
+    Serial.println("[ESPNOW] Not paired with a watch: use `pair <watch MAC> <key>` (dashboard USB setup page)");
+    return true;
+  }
+  if (!addWristPeer()) {
+    Serial.println("[ESPNOW] failed to add the wrist peer");
+    s_paired = false;
+    return true;
+  }
+  Serial.printf("[ESPNOW] Ready. Paired watch: %02X:%02X:%02X:%02X:%02X:%02X\n",
+                s_wristMac[0], s_wristMac[1], s_wristMac[2], s_wristMac[3], s_wristMac[4], s_wristMac[5]);
   return true;
 }
 
 static void handlePacket(const RxItem &it, uint32_t now) {
-  if (memcmp(it.mac, WRIST_MAC, 6) != 0) return;            // not paired with this helmet
+  if (!s_paired || memcmp(it.mac, s_wristMac, 6) != 0) return;   // not paired with this helmet
   if (it.len < sizeof(PktHeader)) return;
   const PktHeader *h = (const PktHeader *)it.data;
   if (h->magic != SSH_PROTO_MAGIC || h->version != SSH_PROTO_VERSION) return;

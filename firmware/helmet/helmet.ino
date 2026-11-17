@@ -88,6 +88,28 @@ static void printInfo() {
   Serial.println("------------------------------------------------");
 }
 
+// ---- Pairing helpers: "AA:BB:CC:DD:EE:FF" and a 32-character hex key
+static bool parseMac(const String &s, uint8_t out[6]) {
+  unsigned v[6];
+  if (sscanf(s.c_str(), "%x:%x:%x:%x:%x:%x", &v[0], &v[1], &v[2], &v[3], &v[4], &v[5]) != 6) return false;
+  for (int i = 0; i < 6; i++) { if (v[i] > 255) return false; out[i] = (uint8_t)v[i]; }
+  return true;
+}
+static bool parseKey(const String &s, uint8_t out[16]) {
+  if (s.length() != 32) return false;
+  for (int i = 0; i < 16; i++) {
+    char b[3] = { s[2 * i], s[2 * i + 1], 0 };
+    char *end = nullptr;
+    long v = strtol(b, &end, 16);
+    if (*end) return false;
+    out[i] = (uint8_t)v;
+  }
+  return true;
+}
+static void macString(const uint8_t m[6], char *out) {
+  snprintf(out, 18, "%02X:%02X:%02X:%02X:%02X:%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
+}
+
 // One-line JSON with all helmet data: for tools and the dashboard's USB page.
 static void printStatusJson() {
   HelmetState s;
@@ -96,6 +118,15 @@ static void printStatusJson() {
   d["id"] = HELMET_ID;
   d["uptime_s"] = millis() / 1000;
   d["log"] = (bool)g_serialLog;
+  {
+    uint8_t own[6], peer[6];
+    char ownStr[18], peerStr[18];
+    espnowOwnMac(own); espnowPeerMac(peer);
+    macString(own, ownStr); macString(peer, peerStr);
+    d["mac"] = ownStr;
+    d["paired"] = espnowPaired();
+    d["peer_mac"] = espnowPaired() ? peerStr : "";
+  }
   d["wifi"] = s.wifiConnected; d["mqtt"] = s.mqttConnected; d["rssi"] = s.rssi;
   d["ssid"] = wifiManagerSsid(); d["server"] = String(wifiManagerHost()) + ":" + String(wifiManagerPort());
   d["setup_mode"] = wifiManagerInSetup();
@@ -144,6 +175,16 @@ static void handleSerial() {
     else if (line == "log on") { g_serialLog = true; Serial.println("[LOG] background log lines ON"); }
     else if (line == "log off") { g_serialLog = false; Serial.println("[LOG] background log lines OFF"); }
     else if (line == "log") Serial.println(g_serialLog ? "[LOG] ON (log off to stop)" : "[LOG] OFF (log on to see events)");
+    else if (line.startsWith("pair ")) {            // pair <watch MAC> <32 hex key>
+      String a = line.substring(5); a.trim();
+      int sp = a.indexOf(' ');
+      uint8_t mac[6], key[16];
+      if (sp > 0 && parseMac(a.substring(0, sp), mac) && parseKey(a.substring(sp + 1), key) && espnowPair(mac, key))
+        Serial.printf("[PAIR] paired with watch %s\n", a.substring(0, sp).c_str());
+      else
+        Serial.println("[PAIR] failed. Usage: pair AA:BB:CC:DD:EE:FF <32 hex characters>");
+    }
+    else if (line == "unpair") { espnowUnpair(); Serial.println("[PAIR] unpaired: the helmet no longer talks to any watch"); }
     else if (line == "status") printStatusJson();
     else if (line == "wifiscan") printWifiScan();
     else if (line == "buzzstop") { { StateLock l; g_state.buzzStopRequest = true; } buzzerHold(false); Serial.println("[BUZZER] stopped"); }
@@ -166,7 +207,7 @@ static void handleSerial() {
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | log | hold | release | wifi | wifiscan | wifiset | server | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | log | pair | unpair | hold | release | wifi | wifiscan | wifiset | server | setup | wifireset");
     line = "";
   }
 }

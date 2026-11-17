@@ -294,7 +294,7 @@ void SafetyHelmet::updateUi()
                  (st.flags & STATUS_FLAG_SETUP) ? "\nHelmet needs Wi-Fi" : "");
         setText(_helmet_label, buf);
     } else {
-        setText(_env_label, s.link ? "Waiting for helmet data..." : "Helmet not connected");
+        setText(_env_label, s.link ? "Waiting for helmet data..." : (s.paired ? "Helmet not connected" : "Helmet not paired"));
         setText(_gas_label, "Gas: --");
         lv_obj_set_style_text_color(_gas_label, colMuted(), 0);
         setText(_helmet_label, "");
@@ -312,10 +312,17 @@ void SafetyHelmet::updateUi()
 
     // Link & Wi-Fi info
     const uint8_t *m = s.watch_mac;
+    const uint8_t *hm = s.helmet_mac;
+    char helmet_text[40];
+    if (s.paired) {
+        snprintf(helmet_text, sizeof(helmet_text), "%02X:%02X:%02X:%02X:%02X:%02X", hm[0], hm[1], hm[2], hm[3], hm[4],
+                 hm[5]);
+    } else {
+        snprintf(helmet_text, sizeof(helmet_text), "not paired");
+    }
     snprintf(buf, sizeof(buf),
-             "Watch %02X:%02X:%02X:%02X:%02X:%02X\nHelmet %02X:%02X:%02X:%02X:%02X:%02X\nWi-Fi: %s%s",
-             m[0], m[1], m[2], m[3], m[4], m[5], SSH_HELMET_MAC[0], SSH_HELMET_MAC[1], SSH_HELMET_MAC[2],
-             SSH_HELMET_MAC[3], SSH_HELMET_MAC[4], SSH_HELMET_MAC[5],
+             "Watch %02X:%02X:%02X:%02X:%02X:%02X\nHelmet %s\nWi-Fi: %s%s",
+             m[0], m[1], m[2], m[3], m[4], m[5], helmet_text,
              !s.radio_on ? "radio off" : (s.wifi_connected ? s.wifi_ssid : "not connected"),
              s.sharing_wifi ? "\nSending Wi-Fi to helmet..." : "");
     setText(_info_label, buf);

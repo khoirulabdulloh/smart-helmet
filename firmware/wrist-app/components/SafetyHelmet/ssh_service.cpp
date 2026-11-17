@@ -8,6 +8,7 @@
 #include "esp_now.h"
 #include "esp_timer.h"
 #include "esp_wifi.h"
+#include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
@@ -110,10 +111,70 @@ void fillHeader(PktHeader &h, uint8_t type, uint16_t seq = 0)
     h.seq = seq ? seq : ++s_seq;
 }
 
+// ---- Pairing: the helmet's MAC and the per-pair key live in flash; unpaired by default
+uint8_t s_helmet_mac[6] = {};
+uint8_t s_lmk[16] = {};
+volatile bool s_paired = false;
+
+bool macIsZero(const uint8_t *m)
+{
+    for (int i = 0; i < 6; i++) {
+        if (m[i]) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void pairLoad()
+{
+    nvs_handle_t h;
+    if (nvs_open("ssh_pair", NVS_READONLY, &h) != ESP_OK) {
+        return;
+    }
+    uint8_t mac[6], lmk[16];
+    size_t nm = sizeof(mac), nl = sizeof(lmk);
+    if (nvs_get_blob(h, "mac", mac, &nm) == ESP_OK && nm == 6 && nvs_get_blob(h, "lmk", lmk, &nl) == ESP_OK &&
+            nl == 16 && !macIsZero(mac)) {
+        memcpy(s_helmet_mac, mac, 6);
+        memcpy(s_lmk, lmk, 16);
+        s_paired = true;
+    }
+    nvs_close(h);
+}
+
+void pairSave(bool erase)
+{
+    nvs_handle_t h;
+    if (nvs_open("ssh_pair", NVS_READWRITE, &h) != ESP_OK) {
+        return;
+    }
+    if (erase) {
+        nvs_erase_key(h, "mac");
+        nvs_erase_key(h, "lmk");
+    } else {
+        nvs_set_blob(h, "mac", s_helmet_mac, 6);
+        nvs_set_blob(h, "lmk", s_lmk, 16);
+    }
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+bool addHelmetPeer()
+{
+    esp_now_peer_info_t peer = {};
+    memcpy(peer.peer_addr, s_helmet_mac, 6);
+    peer.channel = 0;                       // follow the current radio channel
+    peer.ifidx = WIFI_IF_STA;
+    peer.encrypt = true;
+    memcpy(peer.lmk, s_lmk, ESP_NOW_KEY_LEN);
+    return esp_now_add_peer(&peer) == ESP_OK || esp_now_is_peer_exist(s_helmet_mac);
+}
+
 void sendToHelmet(const void *p, size_t n)
 {
-    if (s_espnow) {
-        esp_now_send(SSH_HELMET_MAC, (const uint8_t *)p, n);
+    if (s_espnow && s_paired) {
+        esp_now_send(s_helmet_mac, (const uint8_t *)p, n);
     }
 }
 
@@ -136,20 +197,55 @@ bool espnowInit()
     }
     esp_now_set_pmk((const uint8_t *)SSH_ESPNOW_PMK);
     esp_now_register_recv_cb(onRecv);
-    esp_now_peer_info_t peer = {};
-    memcpy(peer.peer_addr, SSH_HELMET_MAC, 6);
-    peer.channel = 0;                       // follow the current radio channel
-    peer.ifidx = WIFI_IF_STA;
-    peer.encrypt = true;
-    memcpy(peer.lmk, SSH_ESPNOW_LMK, ESP_NOW_KEY_LEN);
-    if (esp_now_add_peer(&peer) != ESP_OK && !esp_now_is_peer_exist(SSH_HELMET_MAC)) {
+    if (s_paired && !addHelmetPeer()) {
         esp_now_deinit();
         return false;
     }
     s_espnow = true;
-    ESP_LOGI(TAG, "ESP-NOW ready, helmet %02X:%02X:%02X:%02X:%02X:%02X", SSH_HELMET_MAC[0],
-             SSH_HELMET_MAC[1], SSH_HELMET_MAC[2], SSH_HELMET_MAC[3], SSH_HELMET_MAC[4], SSH_HELMET_MAC[5]);
+    if (s_paired) {
+        ESP_LOGI(TAG, "ESP-NOW ready, paired helmet %02X:%02X:%02X:%02X:%02X:%02X", s_helmet_mac[0],
+                 s_helmet_mac[1], s_helmet_mac[2], s_helmet_mac[3], s_helmet_mac[4], s_helmet_mac[5]);
+    } else {
+        ESP_LOGI(TAG, "ESP-NOW ready, not paired with a helmet (use `pair <helmet MAC> <key>`)");
+    }
     return true;
+}
+
+// Pair with a helmet (serial command): saved in flash, active at once
+bool pairWithImpl(const uint8_t mac[6], const uint8_t lmk[16])
+{
+    if (macIsZero(mac)) {
+        return false;
+    }
+    if (s_espnow && s_paired) {
+        esp_now_del_peer(s_helmet_mac);
+    }
+    memcpy(s_helmet_mac, mac, 6);
+    memcpy(s_lmk, lmk, 16);
+    if (s_espnow && !addHelmetPeer()) {
+        s_paired = false;
+        return false;
+    }
+    s_paired = true;
+    pairSave(false);
+    Lock lock;
+    s_snap.link = false;
+    s_snap.have_status = false;
+    return true;
+}
+
+void unpairImpl()
+{
+    if (s_espnow && s_paired) {
+        esp_now_del_peer(s_helmet_mac);
+    }
+    s_paired = false;
+    memset(s_helmet_mac, 0, 6);
+    memset(s_lmk, 0, 16);
+    pairSave(true);
+    Lock lock;
+    s_snap.link = false;
+    s_snap.have_status = false;
 }
 
 uint8_t currentChannel()
@@ -165,7 +261,7 @@ uint8_t currentChannel()
 // ------------------------------------------------------------- Packets ------
 void handlePacket(const RxItem &it, uint32_t now)
 {
-    if (memcmp(it.mac, SSH_HELMET_MAC, 6) != 0 || it.len < sizeof(PktHeader)) {
+    if (!s_paired || memcmp(it.mac, s_helmet_mac, 6) != 0 || it.len < sizeof(PktHeader)) {
         return;
     }
     const PktHeader *h = (const PktHeader *)it.data;
@@ -352,6 +448,8 @@ void refreshSystem()
     }
     memcpy(s_snap.wifi_ssid, ssid, sizeof(ssid));
     s_snap.espnow_ready = s_espnow;
+    s_snap.paired = s_paired;
+    memcpy(s_snap.helmet_mac, s_helmet_mac, 6);
 }
 
 // ------------------------------------------------------------ Wrist raise ---
@@ -466,7 +564,7 @@ void serviceTask(void *)
 
     uint8_t mac[6] = {};
     esp_read_mac(mac, ESP_MAC_WIFI_STA);
-    ESP_LOGI(TAG, "Watch MAC (put it in WRIST_MAC of the helmet): %02X:%02X:%02X:%02X:%02X:%02X",
+    ESP_LOGI(TAG, "Watch MAC %02X:%02X:%02X:%02X:%02X:%02X",
              mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
     {
         Lock lock;
@@ -611,7 +709,7 @@ void serviceTask(void *)
             ESP_LOGI(TAG, "Helmet link lost");
         }
 
-        if (s_espnow) {
+        if (s_espnow && s_paired) {          // unpaired: nothing to look for, stay quiet
             if (!link) {
                 if (due(now, s_next_scan)) {
                     if (!wifi_connected) {
@@ -761,6 +859,7 @@ esp_err_t start()
     if (s_mutex != nullptr) {
         return ESP_OK;
     }
+    pairLoad();                         // the paired helmet (none by default) comes from flash
     s_mutex = xSemaphoreCreateMutex();
     s_rx = xQueueCreate(16, sizeof(RxItem));
     if (s_mutex == nullptr || s_rx == nullptr) {
@@ -786,6 +885,8 @@ bool snapshot(Snapshot &out)
 
 void requestSos()          { if (s_mutex) { Lock l; r_sos = true; } }
 void requestWake()         { s_wake_request = true; }
+bool pairWith(const uint8_t mac[6], const uint8_t lmk[16]) { return s_mutex ? pairWithImpl(mac, lmk) : false; }
+void unpair()              { if (s_mutex) { unpairImpl(); } }
 void requestAlarmAck(uint8_t code) { if (s_mutex) { Lock l; r_alarm_ack = code; } }
 void requestSosCancel()    { if (s_mutex) { Lock l; r_sos_cancel = true; } }
 void sendFallCancel()      { if (s_mutex) { Lock l; r_cancel = true; } }

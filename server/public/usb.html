@@ -48,6 +48,20 @@
     </section>
 
     <section class="card">
+      <h2>Pair a watch with a helmet</h2>
+      <p class="note">Helmets and watches are not paired by default. Do this once per pair, with the USB cable, in this order:
+        connect the helmet and press <b>Read this device</b>, then connect the watch and press <b>Read this device</b>,
+        then press <b>Pair this device with the other one</b> on each. The page makes a random key for the pair.
+        Keep this page open until both devices are done.</p>
+      <div class="row">
+        <button class="btn" id="btn-readmac" disabled>Read this device</button>
+        <button class="btn primary" id="btn-pair" disabled>Pair this device with the other one</button>
+        <button class="btn" id="btn-unpair" disabled>Unpair this device</button>
+      </div>
+      <p class="note" id="pair-note">Helmet: not read yet. Watch: not read yet.</p>
+    </section>
+
+    <section class="card">
       <h2>2. Wi-Fi and server</h2>
       <label for="pick">Choose a network</label>
       <select id="pick"><option value="">- pick a network, or type the name below -</option></select>

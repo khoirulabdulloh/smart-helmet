@@ -84,9 +84,11 @@ To go back to the pure factory firmware, see HANDOFF.md §6.4.
 
 ## Pairing
 
-- `SSH_HELMET_MAC` in `ssh_config.h` = helmet MAC (currently `38:44:BE:AA:43:48`).
-- `WRIST_MAC` in `firmware/helmet/config.h` = watch MAC (`90:70:69:FE:A4:58`; the app's info card shows it too).
-- `SSH_ESPNOW_PMK` / `SSH_ESPNOW_LMK` must equal the helmet's `ESPNOW_PMK` / `ESPNOW_LMK`.
+The watch is **not paired by default**: it ignores every packet and sends nothing until it is paired with a helmet.
+
+- Pair over USB with `pair <helmet MAC> <32 hex key>` (the same key on the helmet: `pair <watch MAC> <same key>`), or use the **Pair a watch with a helmet** wizard on the dashboard's USB setup page, which makes a random key per pair. `unpair` forgets the helmet. The pair is kept in flash and survives resets and reflashing the app partition.
+- `status` / `info` show the watch MAC and the paired helmet. The Safety Helmet app shows "Helmet not paired" until then.
+- `SSH_ESPNOW_PMK` is a network-wide key that must equal the helmet's `ESPNOW_PMK`; the per-pair key (LMK) is random and never in the code.
 
 ## Tested on the real watch (2026-11-13 / 11-16)
 
@@ -114,6 +116,7 @@ The watch answers commands on its USB port (native USB, 115200 baud is not neede
 | Command | Function |
 |---|---|
 | `help` | list the commands |
+| `pair <helmet MAC> <32 hex key>` / `unpair` | pair with a helmet (kept in flash; unpaired by default) |
 | `log` / `log on` / `log off` | ESP-IDF log lines on the USB port: **off by default** (answers to commands always print) |
 | `info` | readable summary: battery, Wi-Fi, link, vitals, helmet data |
 | `status` | the same data as one line of JSON |

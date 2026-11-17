@@ -35,14 +35,13 @@
 #define NTP_SERVER           "pool.ntp.org"
 
 // ------------------------------------------------------------------ ESP-NOW --
-// MAC address of the wrist device (ESP32-S3) paired with this helmet.
-// Shown in the Safety Helmet app on the watch (Info screen) and on its serial log.
-static const uint8_t WRIST_MAC[6] = {0x90, 0x70, 0x69, 0xFE, 0xA4, 0x58};
-
-// ESP-NOW encryption keys (exactly 16 characters each). MUST be identical in the
-// wrist firmware. Change them before field use.
+// The helmet is NOT paired by default. The watch it works with (its MAC and a random key made for
+// this pair) is stored in flash by the serial command `pair <watch MAC> <key>` (see the dashboard's
+// USB setup page); `unpair` forgets it.
+//
+// Network-wide ESP-NOW key (exactly 16 characters), identical in the wrist firmware. It only protects
+// the exchange of the per-pair key: change it before field use.
 #define ESPNOW_PMK           "SSH-PMK-key-0001"
-#define ESPNOW_LMK           "SSH-LMK-key-0001"
 
 // ---------------------------------------------------------------------- Pins --
 // See docs/02-wiring.md

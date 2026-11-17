@@ -104,7 +104,8 @@ The factory firmware's Settings app owns the watch's Wi-Fi connection. ESP-NOW u
 
 - **Band:** 2.4 GHz (ESP32-S3 has no 5 GHz). ESP-NOW uses the **same channel** as the Wi-Fi router the helmet is connected to.
 - **Pairing:** by MAC address, written in the configuration of both firmwares. Packets from any other MAC are ignored.
-- **Encryption:** ESP-NOW encrypted peers (16-character PMK/LMK, identical on both sides).
+- **Encryption:** ESP-NOW encrypted peers. A network-wide 16-character PMK in both firmwares, plus a random per-pair key (LMK) that is never in the code.
+- **Pairing:** a helmet and a watch are unpaired by default and ignore each other. They are paired once over USB (serial `pair <MAC> <key>`, or the wizard on the dashboard's USB setup page) and the pair is kept in flash.
 - **Heartbeat:** every 1 s. The link counts as lost after **5 s** without packets → the helmet reports `WRIST_DISCONNECTED`.
 - **Power:** Wi-Fi modem sleep is disabled on the helmet so ESP-NOW packets are not missed (costs some battery).
 
