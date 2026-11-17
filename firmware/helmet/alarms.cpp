@@ -270,6 +270,11 @@ void buzzerBeep(uint8_t count) {
   s_beepsLeft += count;
 }
 
+// Bench test (serial `hold` / `release`): GPIO10 stays HIGH for measuring the buzzer circuit.
+// Safety limit 10 min so it can never stay on by accident.
+static uint32_t s_holdUntil = 0;
+void buzzerHold(bool on) { s_holdUntil = on ? millis() + 600000UL : 0; }
+
 void buzzerLocate(uint16_t seconds) { s_locateUntil = millis() + seconds * 1000UL; }
 
 void buzzerUpdate(uint32_t now) {
@@ -297,5 +302,6 @@ void buzzerUpdate(uint32_t now) {
     if (t >= 300) { s_beepsLeft--; s_beepStart = now; t = 0; }
     on = s_beepsLeft && t < 150;
   }
+  if (s_holdUntil && (int32_t)(s_holdUntil - now) > 0) on = true;
   digitalWrite(PIN_BUZZER, on ? HIGH : LOW);
 }

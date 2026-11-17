@@ -6,6 +6,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 ### Added
 - Helmet serial command **`mpu`**: 30 s monitor of the total acceleration (min/max per 250 ms, silent at rest) and the fall-detector phase, to see how close a movement comes to the thresholds.
+- Helmet serial commands **`hold`** / **`release`**: keep GPIO10 HIGH (max 10 min) to measure the buzzer circuit. Opening the serial port resets the helmet, so the monitor script keeps the port open.
 - Helmet serial command **`diag`**: GPS data flow (characters, valid sentences, fix), one forced DHT11 read, raw ADC on the battery and MQ-2 pins, I2C bus scan. Runs inside the sensor task.
 - Simulator, end-to-end test and `package.json` description translated to English; E2E re-run: 20/20 passed.
 - `server/README.md`: install, config, ports, MQTT topics, phone certificate setup, tools, security notes.
@@ -23,6 +24,9 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ### Tested on hardware (2026-11-17, watch)
 - Screen wake by touch and by BOOT button OK on the slimmed launcher; IMPACT alarm card appears on the watch (helmet on the meParaDx hotspot, wakes the screen) and the watch beeps. Right after flashing, touch wake did nothing twice until the watch was reset via RTS.
 - FALL flow OK on the watch: card with countdown, 3-beep alarm, I'M OK cancels, expiry raises the active alarm. Helmet `mpu` log of two drops (USB cable attached): free fall down to 0.02-0.06 g for 0.15-0.3 s, impact 4-14 g, still 0.96 g for 2 s -> FALL. A missed drop was only a hand movement (free fall ~10 ms, below the 100 ms minimum). Thresholds unchanged.
+
+### Tested on hardware (2026-11-17, helmet buzzer)
+- Buzzer circuit OK: `hold` keeps it sounding; `buzz` (3 s of 250 ms beeps) and the power-on beep were heard.
 
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.

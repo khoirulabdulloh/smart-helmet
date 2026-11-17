@@ -63,7 +63,7 @@ static void ledUpdate(uint32_t now) {
 }
 
 // -------------------------------------------------------- Serial commands -
-//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | diag | mpu (30 s |a| monitor)
+//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
 //  wifi (show Wi-Fi settings) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
 static void printInfo() {
   HelmetState s;
@@ -95,12 +95,14 @@ static void handleSerial() {
     else if (line == "ack") { StateLock l; g_state.ackRequest = true; }
     else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
     else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
+    else if (line == "hold") { buzzerHold(true); Serial.println("[BUZZER] GPIO10 HIGH until `release` (max 10 min)"); }
+    else if (line == "release") { buzzerHold(false); Serial.println("[BUZZER] released"); }
     else if (line == "diag") sensorsRequestDiag();
     else if (line == "mpu") { sensorsRequestMpuMonitor(); Serial.println("[MPU] monitor requested"); }
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | diag | cal | ack | sos | buzz | wifi | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | hold | release | wifi | setup | wifireset");
     line = "";
   }
 }
