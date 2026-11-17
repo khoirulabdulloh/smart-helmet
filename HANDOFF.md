@@ -28,7 +28,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Watch firmware | **Keep the factory firmware** (Waveshare ESP-Brookesia "Phone" launcher); Safety Helmet is **an app inside it**, built with **ESP-IDF 5.5.5**. Do **not** flash the standalone Arduino watch sketch (`firmware/wrist/`) |
 | Watch screen | Sleeps after 30 s (screen only); wakes on tap, BOOT/PWR short press (toggle), wrist raise, or any alarm/question |
 | Flashing | **Ask the user before flashing a device**, unless they just asked for it |
-| Hardware testing | **Resumed for wired parts** (2026-11-16): DHT11, GPS, buzzer, battery level all work. MPU6050 and MQ-2 still not wired |
+| Hardware testing | **Resumed for wired parts** (2026-11-16): DHT11, GPS, buzzer, battery level all work. 2026-11-17: MPU6050 detected, MQ-2 wired and calibrated (gas response not verified) |
 
 ## 3. Hardware facts
 
@@ -43,7 +43,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Helmet chip | ESP32-C5 rev v1.0, **CH343 USB-UART bridge**: build with `CDCOnBoot=default` |
 | Helmet MAC | **38:44:BE:AA:43:48** (`SSH_HELMET_MAC` in the watch app's `ssh_config.h`) |
 | Serial ports (first PC) | Watch COM17, helmet COM18 (differ on other PCs) |
-| Helmet sensors (2026-11-16) | **Wired and working:** DHT11 on **GPIO4** (25.8 °C / 64 %), GPS TX → GPIO24 (data OK, no fix indoors), GPS RX → GPIO23 (optional), **buzzer** (beeps), **battery level 4.10 V / 90 %** from the board's own divider. **Not wired yet:** MPU6050, MQ-2 (MQ-2 AO goes to **GPIO1**). A wrong gas R0 (1.312) was auto-calibrated earlier from a floating pin: run `cal` after wiring the MQ-2. Serial command **`diag`** checks GPS data flow, a DHT read, raw ADC and the I2C bus |
+| Helmet sensors (2026-11-16) | **Wired and working:** DHT11 on **GPIO4** (25.8 °C / 64 %), GPS TX → GPIO24 (data OK, no fix indoors), GPS RX → GPIO23 (optional), **buzzer** (beeps), **battery level 4.10 V / 90 %** from the board's own divider. **Added 2026-11-17:** MPU6050 detected at 0x68 (thresholds untested); MQ-2 AO → divider **10k over 15k** (ratio 25/15, 5 V → 3.0 V) → **GPIO1**. In clean air AO = 0.109 V (GPIO1 ~60 mV, near the ADC's low end), `cal` gave **R0 = 49.998**. A smoke test showed no clear response, so gas detection is **unverified**; a gas-lighter (unlit) test would settle it. DHT11 sometimes fails on the first read after boot. Serial command **`diag`** checks GPS data flow, a DHT read, raw ADC and the I2C bus |
 | Helmet battery sense (from the schematic) | **Built into the board:** BAT → R10 200k → **GPIO6** → R16 100k → GND (ratio 3.0). Charger IC ETA6098 (no fuel gauge). 32 kHz crystal not fitted (GPIO0/1 free). On battery the board's "5V" pin carries the battery voltage (power-path MOSFET Q2). The external 100k/100k divider on GPIO5 from the first draft is **not needed** (the user's one read 0 V / negative: should be removed). Schematic: `files.waveshare.com/wiki/ESP32-C5-WIFI6-KIT-NXRX/ESP32-C5-WIFI6-KIT-NXRX-Schematic.pdf` |
 | Site network | `meParaDx` (phone hotspot, 2.4 GHz WPA2-Personal; channel changes 1/11). When it disappears the helmet falls back to setup mode. `STAFF` cannot be used (5 GHz only, WPA2-Enterprise) |
 | Addresses on meParaDx | Server PC 10.150.188.138, helmet 10.150.188.111, watch 10.150.188.99 (DHCP: may change) |
@@ -54,7 +54,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Part | Folder | Status |
 |---|---|---|
 | Docs | `docs/` | ✅ English: spec, wiring, BOM, helmet wiring diagram (SVG) |
-| Helmet firmware (Arduino, ESP32-C5) | `firmware/helmet/` | ✅ Flashed and running. Wi-Fi manager (flash storage, setup hotspot, Wi-Fi from/to the watch), MQTT online on the dashboard. **Sensor code untested** (sensors not wired) |
+| Helmet firmware (Arduino, ESP32-C5) | `firmware/helmet/` | ✅ Flashed and running. Wi-Fi manager (flash storage, setup hotspot, Wi-Fi from/to the watch), MQTT online on the dashboard. Sensors DHT11, GPS, battery and MPU6050 detection verified; MQ-2 calibrated but gas response unverified; fall/impact thresholds untested. Latest build flashed on COM12 (2026-11-17) |
 | Watch app (ESP-IDF, inside factory launcher) | `firmware/wrist-app/` | ✅ Flashed and running. Tested: install next to factory apps, helmet link, helmet → watch Wi-Fi sharing, screen sleep with tap/BOOT/PWR wake, IMU ~1 g. **Untested:** BPM/SpO2 on the wrist, SOS, fall flow, alarm cards, wrist-raise and alarm wake |
 | Server + dashboard + worker web app | `server/` | ✅ Working with the real helmet. 20/20 E2E tests passed before the English translation; **re-run them** |
 | Helmet simulator / E2E test | `server/tools/` | ⚠️ Work, but still contain Indonesian text |

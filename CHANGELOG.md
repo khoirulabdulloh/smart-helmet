@@ -23,8 +23,15 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ### Tested on hardware (2026-11-16)
 - DHT11 OK (25.8 °C, 64 %), GPS module OK (valid NMEA; no fix indoors), buzzer OK, battery 4.10 V (90 %), no active alarms.
 
+### Tested on hardware (2026-11-17)
+- Firmware flashed to the helmet on COM12 (new `MQ2_DIVIDER_RATIO` 25/15).
+- MPU6050 detected (I2C 0x68, `[MPU] OK`); fall/impact thresholds not tested yet.
+- MQ-2 AO measured 0.109 V in clean air; GPIO1 reads ~60 mV, matching the 10k/15k divider. `cal` stored **R0 = 49.998** (the old 1.312 came from a floating pin).
+- A smoke test gave no clear response (GPIO1 stayed 59–70 mV); gas response was **not verified** and the test was closed by the user's decision.
+- DHT11 OK (31.3 °C, 53 %); it can fail on the first read after boot and now and then in `diag` (3 of 16 reads).
+
 ### Planned
-- Test the watch app with the helmet sensors wired: vitals on the wrist, SOS, fall flow ("I'M OK"), alarm cards, wrist-raise and alarm wake (hardware testing paused until the sensors are wired).
+- Test the watch app with the helmet sensors wired: vitals on the wrist, SOS, fall flow ("I'M OK"), alarm cards, wrist-raise and alarm wake.
 - Retire the standalone Arduino watch firmware (`firmware/wrist/`).
 - Server README; English text for the simulator and the end-to-end test; re-run the server tests.
 
