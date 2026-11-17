@@ -18,6 +18,7 @@ static bool     s_ready = false;
 static uint16_t s_txSeq = 0;
 static uint32_t s_nextStatus = 0;
 static uint16_t s_lastSosSeq = 0xFFFF;
+static uint16_t s_lastSosCancelSeq = 0xFFFF;
 static uint16_t s_lastCancelSeq = 0xFFFF;
 
 // Runs in the Wi-Fi task: only copy into the queue, do not process here.
@@ -158,6 +159,15 @@ static void handlePacket(const RxItem &it, uint32_t now) {
         s_lastSosSeq = h->seq;
         g_state.sosRequest = true;
         Serial.println("[ESPNOW] SOS received from the wrist");
+      }
+      break;
+
+    case PKT_SOS_CANCEL:
+      sendAck(h->seq, h->type);
+      if (h->seq != s_lastSosCancelSeq) {
+        s_lastSosCancelSeq = h->seq;
+        g_state.sosCancelRequest = true;
+        Serial.println("[ESPNOW] SOS cancel received from the wrist");
       }
       break;
 

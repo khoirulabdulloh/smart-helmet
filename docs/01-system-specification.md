@@ -91,7 +91,7 @@ The watch keeps its **factory ESP-Brookesia launcher** and all its apps (Clock, 
 ### 4.2 Functions
 
 - **Background service** (runs even when another app is open): measures BPM/SpO2, keeps the ESP-NOW link with the helmet, sends heartbeat and vitals.
-- **Safety Helmet app**: shows BPM, SpO2, measurement quality, helmet status (temperature, gas, battery, GPS, server) and the **SOS button** (press and hold 3 s; resent until the helmet acknowledges).
+- **Safety Helmet app**: shows BPM, SpO2, measurement quality, helmet status (temperature, gas, battery, GPS, server) and the **SOS button** (press and hold 3 s; resent until the helmet acknowledges). After the SOS is sent the same button becomes **Cancel SOS** (hold 3 s) for a false alarm.
 - **System-wide alarm overlay**: helmet alarms appear on top of whatever app is open.
 - **Fall confirmation**: when the helmet detects a fall, a full-screen overlay asks **"Are you OK?"** with a 15 s countdown and a large **I'M OK** button. If not pressed, the alarm goes to the Control Room.
 - BPM/SpO2 are measured **only while the hand is reasonably still** (from the IMU).
@@ -115,6 +115,7 @@ The factory firmware's Settings app owns the watch's Wi-Fi connection. ESP-NOW u
 | Wrist → Helmet | `HEARTBEAT` | seq, battery % |
 | Wrist → Helmet | `VITALS` | seq, bpm, spo2, flags (valid / still / skin contact), battery % |
 | Wrist → Helmet | `SOS` | seq (repeated every 500 ms until ACK) |
+| Wrist → Helmet | `SOS_CANCEL` | seq (repeated every 300 ms for up to 5 s until ACK) |
 | Wrist → Helmet | `FALL_CANCEL` | worker pressed "I'm OK" |
 | Wrist → Helmet | `WIFI_CONFIG` | Wi-Fi SSID, password, MQTT server and port for a helmet in setup mode (see §5.2) |
 | Helmet → Wrist | `ALERT` | alarm code, severity, state, countdown, trigger value |
@@ -191,7 +192,7 @@ The thresholds below are **starting values** and must be calibrated during testi
 | `BATTERY_LOW` / `WRIST_BATTERY_LOW` | helmet / wrist battery ≤ 20 % | Low | 2 beeps per minute | Yes |
 | `BATTERY_CRITICAL` / `WRIST_BATTERY_CRITICAL` | battery ≤ 10 % | Medium | 3 beeps per minute | Yes |
 
-`FALL_DETECTED`, `SOS` and `IMPACT` **stay active until acknowledged** by the Control Room (`IMPACT` also clears by itself after 30 s). All other alarms clear automatically when the condition returns to normal.
+`FALL_DETECTED`, `SOS` and `IMPACT` **stay active until acknowledged** by the Control Room (an SOS can also be cancelled by the wearer from the watch) (`IMPACT` also clears by itself after 30 s). All other alarms clear automatically when the condition returns to normal.
 
 Notes:
 - **MQ-2 R0** = Rs in clean air, so a ratio of 1.0 means clean air. R0 is calibrated automatically on the first boot after warm-up, or again with the `calibrate_gas` command.

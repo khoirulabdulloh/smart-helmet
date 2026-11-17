@@ -47,6 +47,7 @@ struct Snapshot {
     // Actions in progress
     SosState  sos = SosState::Idle;
     bool      fall_cancel_pending = false;
+    bool      sos_cancel_pending = false;   // cancelling an SOS (repeated until the helmet confirms)
     bool      sharing_wifi = false;     // sending our Wi-Fi to the helmet
     uint32_t  share_result_seq = 0;     // +1 when the helmet confirmed our Wi-Fi
 
@@ -60,6 +61,7 @@ esp_err_t start();                  // call once from app_main, after the displa
 bool      snapshot(Snapshot &out);
 
 void requestSos();
+void requestSosCancel();    // wearer holds the cancel button after an SOS
 void sendFallCancel();
 void shareWifiWithHelmet();         // manual "send Wi-Fi to helmet"
 void answerPrompt(bool yes);

@@ -12,6 +12,10 @@ param(
     [string]$WaveshareRoot = "C:\Espressif\work\amoled18\firmware\brookesia",
     [string]$BuildDir = "C:\Espressif\work\build-v2",
     [switch]$Build,
+    # -Flash: build, write the app partition to the watch, then reset it AGAIN (the watch has no
+    # reset button, and its screen stays stuck after a flash until it is reset a second time).
+    [switch]$Flash,
+    [string]$Port = "COM13",
     # Factory apps removed from the launcher (kept: Settings, Clock, Safety Helmet).
     # Pass -RemoveApps @() to keep every factory app.
     [string[]]$RemoveApps = @("Calculator", "Draw", "Gravitysphere", "SpecAnalyzer", "Music",
@@ -107,11 +111,37 @@ if ($RemoveApps.Count -gt 0) {
     }
 }
 
-if ($Build) {
-    $ErrorActionPreference = "Continue"     # ESP-IDF tools print progress on stderr
+# Runs a command with the ESP-IDF environment loaded (export.ps1 is dot-sourced into this session).
+# Run this script from a normal PowerShell window; started through bash/cmd, export.ps1 may not set PATH.
+function Invoke-Idf([string]$Command) {
     $env:IDF_TOOLS_PATH = "C:\Espressif\tools"
     . C:\Espressif\esp-idf-v5.5.5\export.ps1 *> $null
-    idf.py -C (Join-Path $WaveshareRoot "v2") -B $BuildDir build
+    Invoke-Expression $Command
+}
+
+if ($Build -or $Flash) {
+    $ErrorActionPreference = "Continue"     # ESP-IDF tools print progress on stderr
+    Invoke-Idf ('idf.py -C "' + (Join-Path $WaveshareRoot "v2") + '" -B "' + $BuildDir + '" build')
     if ($LASTEXITCODE -ne 0) { Write-Host "BUILD FAILED ($LASTEXITCODE)"; exit $LASTEXITCODE }
     Write-Host "BUILD OK"
+}
+
+if ($Flash) {
+    # Only the app partition (0x200000): settings, Wi-Fi and storage on the watch stay untouched
+    $bin = Join-Path $BuildDir "esp32-s3-touch-amoled-1-8-brookesia-v2.bin"
+    Invoke-Idf ('python -m esptool --chip esp32s3 -p ' + $Port + ' -b 460800 --before default_reset --after hard_reset write_flash ' +
+                '--flash_mode dio --flash_size 16MB --flash_freq 80m 0x200000 "' + $bin + '"')
+    if ($LASTEXITCODE -ne 0) { Write-Host "FLASH FAILED ($LASTEXITCODE)"; exit $LASTEXITCODE }
+    Write-Host "Flashed. Second reset (RTS) so the screen starts clean..."
+    Start-Sleep -Seconds 6
+    $sp = New-Object System.IO.Ports.SerialPort $Port, 115200
+    $sp.DtrEnable = $false; $sp.RtsEnable = $false; $sp.ReadTimeout = 300
+    $sp.Open()
+    $sp.RtsEnable = $true; Start-Sleep -Milliseconds 150; $sp.RtsEnable = $false
+    $ready = $false; $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt 12 -and -not $ready) {
+        try { if ($sp.ReadLine() -match "Brookesia firmware is ready") { $ready = $true } } catch [System.TimeoutException] { }
+    }
+    $sp.Close()
+    if ($ready) { Write-Host "WATCH READY after reset" } else { Write-Host "WARNING: no 'firmware is ready' line after the reset" }
 }

@@ -33,6 +33,7 @@ struct HelmetState {
   // --- Events from the wrist (set by the network loop, consumed by the alarm engine)
   bool     sosRequest        = false;
   bool     fallCancelRequest = false;
+  bool     sosCancelRequest  = false;
 
   // --- Commands from the Control Room
   bool     ackRequest        = false;

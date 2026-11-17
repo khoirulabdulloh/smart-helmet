@@ -44,6 +44,8 @@ uint8_t  s_scan_ch = 1;
 uint32_t s_next_scan = 0, s_next_hb = 0, s_next_vitals = 0, s_next_sys = 0, s_next_ps = 0;
 uint16_t s_sos_seq = 0;
 uint32_t s_next_sos = 0;
+uint16_t s_sos_cancel_seq = 0;
+uint32_t s_next_sos_cancel = 0, s_sos_cancel_deadline = 0;
 uint16_t s_cancel_seq = 0;
 uint32_t s_next_cancel = 0, s_cancel_deadline = 0;
 WifiConfigPkt s_share_pkt = {};
@@ -66,7 +68,7 @@ bool     s_imu_logged = false;
 bool     s_has_saved_wifi = false;          // a network is stored in the Wi-Fi driver (Settings)
 
 // ---- Requests from the UI (set under s_mutex, consumed by the service task)
-bool r_sos = false, r_cancel = false, r_share = false, r_radio = false;
+bool r_sos = false, r_sos_cancel = false, r_cancel = false, r_share = false, r_radio = false;
 bool r_answer = false, r_answer_yes = false;
 
 uint32_t nowMs() { return (uint32_t)(esp_timer_get_time() / 1000); }
@@ -181,6 +183,10 @@ void handlePacket(const RxItem &it, uint32_t now)
             if (a->acked_type == PKT_SOS && a->acked_seq == s_sos_seq && s_snap.sos == SosState::Sending) {
                 s_snap.sos = SosState::Sent;
                 ESP_LOGI(TAG, "SOS confirmed by the helmet");
+            } else if (a->acked_type == PKT_SOS_CANCEL && a->acked_seq == s_sos_cancel_seq && s_snap.sos_cancel_pending) {
+                s_snap.sos_cancel_pending = false;
+                s_snap.sos = SosState::Idle;
+                ESP_LOGI(TAG, "SOS cancelled (confirmed by the helmet)");
             } else if (a->acked_type == PKT_FALL_CANCEL && a->acked_seq == s_cancel_seq) {
                 s_snap.fall_cancel_pending = false;
             } else if (a->acked_type == PKT_WIFI_CONFIG && a->acked_seq == s_share_seq && s_snap.sharing_wifi) {
@@ -497,12 +503,13 @@ void serviceTask(void *)
 #endif
 
         // ---- Requests from the UI
-        bool do_sos, do_cancel, do_share, do_radio, do_answer, answer_yes;
+        bool do_sos, do_sos_cancel, do_cancel, do_share, do_radio, do_answer, answer_yes;
         WifiPrompt prompt;
         bool wifi_connected, link;
         {
             Lock lock;
             do_sos = r_sos;       r_sos = false;
+            do_sos_cancel = r_sos_cancel; r_sos_cancel = false;
             do_cancel = r_cancel; r_cancel = false;
             do_share = r_share;   r_share = false;
             do_radio = r_radio;   r_radio = false;
@@ -513,6 +520,9 @@ void serviceTask(void *)
             link = s_snap.link;
             if (do_sos) {
                 s_snap.sos = SosState::Sending;
+            }
+            if (do_sos_cancel && s_snap.sos == SosState::Sent) {
+                s_snap.sos_cancel_pending = true;
             }
             if (do_cancel) {
                 s_snap.fall_cancel_pending = true;
@@ -528,6 +538,12 @@ void serviceTask(void *)
             s_sos_seq = ++s_seq;
             s_next_sos = now;
             ESP_LOGI(TAG, "SOS requested");
+        }
+        if (do_sos_cancel) {
+            s_sos_cancel_seq = ++s_seq;
+            s_next_sos_cancel = now;
+            s_sos_cancel_deadline = now + 5000;
+            ESP_LOGI(TAG, "SOS cancel requested");
         }
         if (do_cancel) {
             s_cancel_seq = ++s_seq;
@@ -645,6 +661,23 @@ void serviceTask(void *)
                 fillHeader(p.h, PKT_SOS, s_sos_seq);
                 sendToHelmet(&p, sizeof(p));
             }
+            bool sos_cancel_pending;
+            {
+                Lock lock;
+                sos_cancel_pending = s_snap.sos_cancel_pending;
+            }
+            if (sos_cancel_pending) {
+                if (due(now, s_sos_cancel_deadline)) {
+                    Lock lock;
+                    s_snap.sos_cancel_pending = false;      // helmet did not answer: SOS stays active
+                    ESP_LOGW(TAG, "Helmet did not confirm the SOS cancel");
+                } else if (due(now, s_next_sos_cancel)) {
+                    s_next_sos_cancel = now + 300;
+                    SosPkt p;
+                    fillHeader(p.h, PKT_SOS_CANCEL, s_sos_cancel_seq);
+                    sendToHelmet(&p, sizeof(p));
+                }
+            }
             if (cancel_pending) {
                 if (due(now, s_cancel_deadline)) {
                     Lock lock;
@@ -709,6 +742,7 @@ bool snapshot(Snapshot &out)
 }
 
 void requestSos()          { if (s_mutex) { Lock l; r_sos = true; } }
+void requestSosCancel()    { if (s_mutex) { Lock l; r_sos_cancel = true; } }
 void sendFallCancel()      { if (s_mutex) { Lock l; r_cancel = true; } }
 void shareWifiWithHelmet() { if (s_mutex) { Lock l; r_share = true; } }
 void turnRadioOn()         { if (s_mutex) { Lock l; r_radio = true; } }

@@ -125,12 +125,13 @@ void alarmsHandleFallEvent(const FallEvent &evt, uint32_t now) {
 }
 
 void alarmsUpdate(uint32_t now) {
-  bool sos, fallCancel, ack;
+  bool sos, sosCancel, fallCancel, ack;
   uint16_t buzzSec;
   {
     StateLock lock;
     s_snap = g_state;
     sos = g_state.sosRequest;               g_state.sosRequest = false;
+    sosCancel = g_state.sosCancelRequest;   g_state.sosCancelRequest = false;
     fallCancel = g_state.fallCancelRequest; g_state.fallCancelRequest = false;
     ack = g_state.ackRequest;               g_state.ackRequest = false;
     buzzSec = g_state.buzzRequestSec;       g_state.buzzRequestSec = 0;
@@ -141,6 +142,12 @@ void alarmsUpdate(uint32_t now) {
   if (sos) {
     if (!isOn(ALARM_SOS)) setAlarm(ALARM_SOS, ALARM_STATE_ACTIVE, 0, now);
     else s_slots[ALARM_SOS].acked = false;   // repeated SOS -> sound again
+  }
+
+  // ---- SOS cancelled by the wearer (hold on the watch): close it and tell the Control Room
+  if (sosCancel && isOn(ALARM_SOS)) {
+    Serial.println("[ALARM] SOS cancelled by the wearer");
+    clearAlarm(ALARM_SOS, now);
   }
 
   // ---- Fall: pending -> active / cancelled

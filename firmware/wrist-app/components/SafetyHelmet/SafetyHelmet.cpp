@@ -234,9 +234,23 @@ void SafetyHelmet::updateUi()
         lv_obj_set_style_bg_color(_sos_btn, (now / 300) % 2 ? colDanger() : lv_color_hex(0x6E0000), 0);
         lv_obj_add_flag(_sos_bar, LV_OBJ_FLAG_HIDDEN);
     } else if (s.sos == SosState::Sent) {
-        setText(_sos_label, "SOS SENT");
         lv_obj_set_style_bg_color(_sos_btn, lv_color_hex(0x6E0000), 0);
-        lv_obj_add_flag(_sos_bar, LV_OBJ_FLAG_HIDDEN);
+        if (s.sos_cancel_pending) {
+            setText(_sos_label, "CANCELLING SOS...");
+            lv_obj_add_flag(_sos_bar, LV_OBJ_FLAG_HIDDEN);
+        } else if (_sos_hold_start) {                 // holding: cancel the SOS
+            const uint32_t held = now - _sos_hold_start;
+            lv_obj_remove_flag(_sos_bar, LV_OBJ_FLAG_HIDDEN);
+            lv_bar_set_value(_sos_bar, held > SSH_SOS_HOLD_MS ? SSH_SOS_HOLD_MS : held, LV_ANIM_OFF);
+            setText(_sos_label, "KEEP HOLDING...");
+            if (held >= SSH_SOS_HOLD_MS) {
+                _sos_hold_start = 0;
+                requestSosCancel();
+            }
+        } else {
+            setText(_sos_label, "CANCEL SOS (hold 3 s)");
+            lv_obj_add_flag(_sos_bar, LV_OBJ_FLAG_HIDDEN);
+        }
     } else if (_sos_hold_start) {
         const uint32_t held = now - _sos_hold_start;
         lv_obj_remove_flag(_sos_bar, LV_OBJ_FLAG_HIDDEN);
@@ -347,7 +361,7 @@ void SafetyHelmet::sosEventCb(lv_event_t *e)
     const lv_event_code_t code = lv_event_get_code(e);
     if (code == LV_EVENT_PRESSED) {
         Snapshot s;
-        if (snapshot(s) && s.sos == SosState::Idle) {
+        if (snapshot(s) && (s.sos == SosState::Idle || (s.sos == SosState::Sent && !s.sos_cancel_pending))) {
             app->_sos_hold_start = lv_tick_get();
             if (app->_sos_hold_start == 0) {
                 app->_sos_hold_start = 1;
