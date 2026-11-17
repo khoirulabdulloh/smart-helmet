@@ -5,6 +5,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ## [Unreleased]
 
 ### Added
+- Helmet serial command **`mpu`**: 30 s monitor of the total acceleration (min/max per 250 ms, silent at rest) and the fall-detector phase, to see how close a movement comes to the thresholds.
 - Helmet serial command **`diag`**: GPS data flow (characters, valid sentences, fix), one forced DHT11 read, raw ADC on the battery and MQ-2 pins, I2C bus scan. Runs inside the sensor task.
 - Simulator, end-to-end test and `package.json` description translated to English; E2E re-run: 20/20 passed.
 - `server/README.md`: install, config, ports, MQTT topics, phone certificate setup, tools, security notes.
@@ -25,7 +26,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 ### Tested on hardware (2026-11-17)
 - Firmware flashed to the helmet on COM12 (new `MQ2_DIVIDER_RATIO` 25/15).
-- MPU6050 detected (I2C 0x68, `[MPU] OK`); fall/impact thresholds not tested yet.
+- MPU6050 detected (I2C 0x68, `[MPU] OK`). `mpu` test: at rest |a| = 0.95–0.97 g; hard knocks raised **IMPACT** correctly (4.9, 6.6, 8.6 g, peaks up to 11 g). **FALL not yet triggered**: free-fall phases lasted only 10–60 ms (needs ≥ 100 ms, about a 5 cm drop with nothing holding the helmet), probably because of the USB cable and hand-held tests.
 - MQ-2 AO measured 0.109 V in clean air; GPIO1 reads ~60 mV, matching the 10k/15k divider. `cal` stored **R0 = 49.998** (the old 1.312 came from a floating pin).
 - A smoke test gave no clear response (GPIO1 stayed 59–70 mV); gas response was **not verified** and the test was closed by the user's decision.
 - DHT11 OK (31.3 °C, 53 %); it can fail on the first read after boot and now and then in `diag` (3 of 16 reads).

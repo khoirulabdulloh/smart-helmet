@@ -26,3 +26,5 @@ bool      sensorsMpuOk();
 // Print hardware diagnostics (GPS data flow, one DHT read, raw ADC, I2C scan).
 // Runs inside the sensor task on its next cycle, so it does not race with normal reads.
 void      sensorsRequestDiag();
+// Serial command `mpu`: 30 s monitor of |a| and the fall-detector phase (for testing thresholds).
+void      sensorsRequestMpuMonitor();

@@ -115,6 +115,65 @@ static FallEvent fallDetectorStep(float g, uint32_t now) {
   return evt;
 }
 
+// ===================================================== MPU monitor (`mpu`) =====
+// Serial command `mpu`: for MPU_MONITOR_MS print |a| (min / max per 250 ms) and the
+// fall-detector phase, so a test shows how close a movement came to the thresholds.
+#define MPU_MONITOR_MS 30000
+static volatile bool s_mpuMonRequest = false;
+static bool     s_mpuMonActive = false;
+static uint32_t s_mpuMonStart = 0, s_mpuMonNext = 0;
+static float    s_mpuWinMin = 99, s_mpuWinMax = 0, s_mpuAllMin = 99, s_mpuAllMax = 0;
+static FallPhase s_mpuLastPhase = FP_IDLE;
+
+static const char *fallPhaseName(FallPhase p) {
+  switch (p) {
+    case FP_IDLE:         return "idle";
+    case FP_FREEFALL:     return "FREEFALL";
+    case FP_WAIT_IMPACT:  return "wait-impact";
+    case FP_SETTLE:       return "settle";
+    case FP_STILL_CHECK:  return "still-check";
+  }
+  return "?";
+}
+
+static void mpuMonitorStep(float g, uint32_t now) {
+  if (s_mpuMonRequest) {
+    s_mpuMonRequest = false;
+    s_mpuMonActive = true;
+    s_mpuMonStart = now;
+    s_mpuMonNext = now + 250;
+    s_mpuWinMin = s_mpuAllMin = 99;
+    s_mpuWinMax = s_mpuAllMax = 0;
+    s_mpuLastPhase = s_phase;
+    Serial.printf("[MPU] monitor %d s: freefall < %.2f g (>= %d ms), impact > %.2f g, hard impact > %.2f g\n",
+                  MPU_MONITOR_MS / 1000, FALL_FREEFALL_G, FALL_FREEFALL_MIN_MS, FALL_IMPACT_G, IMPACT_ONLY_G);
+  }
+  if (!s_mpuMonActive) return;
+
+  if (g < s_mpuWinMin) s_mpuWinMin = g;
+  if (g > s_mpuWinMax) s_mpuWinMax = g;
+  if (g < s_mpuAllMin) s_mpuAllMin = g;
+  if (g > s_mpuAllMax) s_mpuAllMax = g;
+  if (s_phase != s_mpuLastPhase) {
+    Serial.printf("[MPU] %6lu ms  phase %s -> %s  (g %.2f)\n", (unsigned long)(now - s_mpuMonStart),
+                  fallPhaseName(s_mpuLastPhase), fallPhaseName(s_phase), g);
+    s_mpuLastPhase = s_phase;
+  }
+  if (now >= s_mpuMonNext) {
+    // Quiet at rest (|a| stays near 1 g): print only when something moved
+    if (s_mpuWinMin < 0.8f || s_mpuWinMax > 1.3f) {
+      Serial.printf("[MPU] %6lu ms  g min %.2f  max %.2f  phase %s\n", (unsigned long)(now - s_mpuMonStart),
+                    s_mpuWinMin, s_mpuWinMax, fallPhaseName(s_phase));
+    }
+    s_mpuWinMin = 99; s_mpuWinMax = 0;
+    s_mpuMonNext = now + 250;
+  }
+  if (now - s_mpuMonStart >= MPU_MONITOR_MS) {
+    s_mpuMonActive = false;
+    Serial.printf("[MPU] monitor done: lowest %.2f g, highest %.2f g\n", s_mpuAllMin, s_mpuAllMax);
+  }
+}
+
 // ================================================================= MQ-2 =====
 static Preferences s_prefs;
 static float    s_gasR0 = NAN;              // Rs in clean air (relative to RL)
@@ -264,6 +323,7 @@ FallEvent sensorsUpdate(uint32_t now) {
     float g;
     if (mpuReadAccelMagnitude(g)) {
       evt = fallDetectorStep(g, now);
+      mpuMonitorStep(g, now);
       if (evt.type != FALL_EVT_NONE) {
         StateLock lock;
         g_state.lastImpactG = evt.peakG;
@@ -332,6 +392,7 @@ static void printDiag() {
 }
 
 void  sensorsRequestDiag() { s_diagRequest = true; }
+void  sensorsRequestMpuMonitor() { s_mpuMonRequest = true; }
 void  sensorsRequestGasCalibration() { s_calRequest = true; s_calCount = 0; s_calSum = 0; }
 float sensorsGasR0()  { return s_gasR0; }
 bool  sensorsMpuOk()  { return s_mpuOk; }

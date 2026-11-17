@@ -63,7 +63,7 @@ static void ledUpdate(uint32_t now) {
 }
 
 // -------------------------------------------------------- Serial commands -
-//  info | cal (gas calibration) | ack | sos (test SOS) | buzz
+//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | diag | mpu (30 s |a| monitor)
 //  wifi (show Wi-Fi settings) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
 static void printInfo() {
   HelmetState s;
@@ -96,6 +96,7 @@ static void handleSerial() {
     else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
     else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
     else if (line == "diag") sensorsRequestDiag();
+    else if (line == "mpu") { sensorsRequestMpuMonitor(); Serial.println("[MPU] monitor requested"); }
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
