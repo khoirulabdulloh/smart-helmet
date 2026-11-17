@@ -35,3 +35,4 @@ void        wifiManagerHoldChannel(uint32_t nowMs);                // watch hear
 void        wifiManagerForget();             // erase saved Wi-Fi and enter setup mode
 void        wifiManagerEnterSetup();         // enter setup mode, keep saved Wi-Fi
 void        wifiManagerPrint();
+bool        wifiManagerSetServer(const char *host, uint16_t port);   // serial `server <ip>[:port]`; port 0 = keep

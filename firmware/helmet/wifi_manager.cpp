@@ -284,6 +284,16 @@ void wifiManagerHoldChannel(uint32_t now) {
   if (s_mode == MODE_SETUP) s_holdUntil = now + SETUP_HOLD_MS;
 }
 
+bool wifiManagerSetServer(const char *host, uint16_t port) {
+  if (!host || !host[0] || strlen(host) >= sizeof(s_cfg.host)) return false;
+  copyStr(s_cfg.host, sizeof(s_cfg.host), host, sizeof(s_cfg.host));
+  if (port) s_cfg.port = port;
+  s_prefs.putString("host", s_cfg.host);
+  s_prefs.putUShort("port", s_cfg.port);
+  Serial.printf("[WIFI] Server saved: %s:%u (used at the next MQTT connect)\n", s_cfg.host, s_cfg.port);
+  return true;
+}
+
 void wifiManagerForget() {
   s_prefs.clear();
   loadConfig();

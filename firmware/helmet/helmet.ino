@@ -64,7 +64,7 @@ static void ledUpdate(uint32_t now) {
 
 // -------------------------------------------------------- Serial commands -
 //  info | cal (gas calibration) | ack | sos (test SOS) | buzz | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
-//  wifi (show Wi-Fi settings) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
+//  wifi (show Wi-Fi settings) | server <ip>[:port] (set the Control Room server) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
 static void printInfo() {
   HelmetState s;
   { StateLock lock; s = g_state; }
@@ -99,10 +99,17 @@ static void handleSerial() {
     else if (line == "release") { buzzerHold(false); Serial.println("[BUZZER] released"); }
     else if (line == "diag") sensorsRequestDiag();
     else if (line == "mpu") { sensorsRequestMpuMonitor(); Serial.println("[MPU] monitor requested"); }
+    else if (line.startsWith("server ")) {          // server <ip>[:port]
+      String arg = line.substring(7); arg.trim();
+      int colon = arg.indexOf(':');
+      uint16_t port = colon >= 0 ? (uint16_t)arg.substring(colon + 1).toInt() : 0;
+      String host = colon >= 0 ? arg.substring(0, colon) : arg;
+      if (!wifiManagerSetServer(host.c_str(), port)) Serial.println("Usage: server <ip>[:port]");
+    }
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | hold | release | wifi | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | hold | release | wifi | server <ip> | setup | wifireset");
     line = "";
   }
 }

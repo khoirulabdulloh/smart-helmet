@@ -25,6 +25,8 @@ npm install
 npm start
 ```
 
+On Windows you can double-click **`start-dashboard.bat`** instead: it installs the dependencies on the first run, starts the server and opens the dashboard (`http://localhost:8091`) in the default browser. Close the window to stop the server.
+
 The first run creates:
 
 | Path | What | Git |
