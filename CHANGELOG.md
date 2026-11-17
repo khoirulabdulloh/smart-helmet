@@ -26,7 +26,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - FALL flow OK on the watch: card with countdown, 3-beep alarm, I'M OK cancels, expiry raises the active alarm. Helmet `mpu` log of two drops (USB cable attached): free fall down to 0.02-0.06 g for 0.15-0.3 s, impact 4-14 g, still 0.96 g for 2 s -> FALL. A missed drop was only a hand movement (free fall ~10 ms, below the 100 ms minimum). Thresholds unchanged.
 
 ### Tested on hardware (2026-11-17, helmet buzzer)
-- Buzzer circuit OK: `hold` keeps it sounding; `buzz` (3 s of 250 ms beeps) and the power-on beep were heard.
+- The buzzer had been silent because of a **broken wire in the buzzer path**; after the repair the circuit is OK: `hold` keeps it sounding; `buzz` (3 s of 250 ms beeps) and the power-on beep were heard.
 
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.
