@@ -32,10 +32,10 @@ function setConnected (on, text) {
   $('kind').disabled = on
 }
 
-async function send (line) {
+async function send (line, quiet) {
   if (!writer) return
   // The pairing key is a secret: do not show it in the console
-  log('> ' + (line.startsWith('pair ') ? line.replace(/ [0-9a-fA-F]{32}$/, ' ********') : line) + '\n')
+  if (!quiet) log('> ' + (line.startsWith('pair ') ? line.replace(/ [0-9a-fA-F]{32}$/, ' ********') : line) + '\n')
   await writer.write(new TextEncoder().encode(line + '\n'))
 }
 
@@ -101,6 +101,7 @@ updatePairNote()
 
 function handleDeviceJson (j) {
   if (!j.mac) return
+  lastStatus = j
   const kind = $('kind').value
   pairState[kind] = j.mac
   savePair(pairState)
@@ -118,19 +119,62 @@ function handleDeviceJson (j) {
   }
 }
 
-$('btn-readmac').addEventListener('click', () => send('status'))
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+// Ask for "status" until the device answers (the device restarts when the port opens and the watch needs
+// several seconds to boot: commands sent before that are lost)
+let lastStatus = null // the last status JSON of the connected device
+async function waitForDevice (maxMs) {
+  const t0 = Date.now()
+  lastStatus = null
+  while (port && !lastStatus && Date.now() - t0 < maxMs) {
+    await send('status', true)
+    await sleep(1500)
+  }
+  return lastStatus
+}
+
+let busy = false
+async function readDevice () {
+  if (busy) return
+  busy = true
+  try {
+    updatePairNote('Waiting for the device to start...')
+    const st = await waitForDevice(40000)
+    if (!st) updatePairNote('No answer from the device. Check the cable and the Device choice, then press Read again.')
+  } finally { busy = false }
+}
+$('btn-readmac').addEventListener('click', readDevice)
+
 $('btn-pair').addEventListener('click', async () => {
+  if (busy) return
   const kind = $('kind').value
   const other = kind === 'helmet' ? 'watch' : 'helmet'
   if (!pairState[other]) { alert('Read the ' + other + ' first: connect it and press "Read this device".'); return }
-  await send('pair ' + pairState[other] + ' ' + pairState.key)
-  setTimeout(() => send('status'), 1200)
+  busy = true
+  try {
+    // Make sure the device is up, then send the pair command until the device reports it is paired
+    if (!(await waitForDevice(40000))) { updatePairNote('No answer from the device: pairing not done.'); return }
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      updatePairNote('Pairing (try ' + attempt + ')...')
+      await send('\n', true) // clears a half-received line
+      await send('pair ' + pairState[other] + ' ' + pairState.key)
+      await sleep(1500)
+      lastStatus = null
+      await send('status', true)
+      await sleep(1500)
+      if (lastStatus && lastStatus.paired) { return }
+    }
+    updatePairNote('The device did not confirm the pairing. Press Pair again.')
+  } finally { busy = false }
 })
-$('btn-unpair').addEventListener('click', () => {
+$('btn-unpair').addEventListener('click', async () => {
+  if (busy) return
   if (confirm('Unpair this device? It stops talking to its partner until it is paired again.')) {
-    send('unpair')
     delete pairState['done-' + $('kind').value]
-    setTimeout(() => send('status'), 800)
+    await send('unpair')
+    await sleep(800)
+    send('status')
   }
 })
 
@@ -198,6 +242,7 @@ $('btn-connect').addEventListener('click', async () => {
     setConnected(true, 'Connected (' + $('kind').value + ')')
     log('--- connected, ' + $('kind').value + ' ---\n')
     readLoop()
+    readDevice() // waits for the device to boot, then reads its address and pairing
   } catch (err) {
     port = null
     setConnected(false, 'Not connected')
