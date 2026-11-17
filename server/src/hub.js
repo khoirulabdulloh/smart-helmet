@@ -36,8 +36,23 @@ class Hub extends EventEmitter {
     h.lastSeen = now
     h.telemetry = { ...data, received: now }
     this.#setOnline(id, true)
+    this.#dropStaleAlarms(id, h, data, now)
     store.addTelemetry(id, now, data)
     this.emit('telemetry', { helmet: id, data: h.telemetry })
+  }
+
+  // A helmet that restarts forgets its alarms without sending "cleared", so the server would keep them
+  // forever. The helmet's telemetry says how many alarms it has: zero for a while means they are gone.
+  #dropStaleAlarms (id, h, data, now) {
+    if (data.active_alarms !== 0 || data.fall_pending) return
+    for (const [code, a] of h.alarms) {
+      if (a.state !== 'active' || now - a.ts < 15000) continue
+      h.alarms.delete(code)
+      const cleared = { ...a, state: 'cleared', ts: now }
+      store.addAlarm(cleared)
+      console.log(`[hub] ${id} ${code} -> cleared (the helmet reports no active alarm)`)
+      this.emit('alarm', { helmet: id, alarm: cleared, active: this.activeAlarms(id) })
+    }
   }
 
   onStatus (id, text) {

@@ -5,6 +5,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ## [Unreleased]
 
 ### Fixed
+- **Stale alarm on the dashboard** (for example "Watch disconnected" after the helmet restarted): a helmet that restarts forgets its alarms without sending "cleared", so the server kept them until someone pressed Acknowledge. The server now drops an active alarm older than 15 s when the helmet's telemetry reports `active_alarms: 0`. The helmet side was checked: after a watch reset the alarm is raised and cleared again within a second once the watch is back.
 - **Watch screen frozen after a reset from USB** (opening the serial port, a flash): the panel and touch reset pins are not wired to the ESP32 (the BSP uses `GPIO_NUM_NC`), so they kept their old state. `ssh_panel.cpp` now pulses the reset lines on the TCA9554 expander (pins 0..2) first thing in `app_main`. Verified: one USB reset and the screen is normal. The second reset in `sync-wrist-app.ps1 -Flash` is kept but no longer needed.
 - USB setup pairing wizard: waits for the device to boot (a watch reports address 00:00:00:00:00:00 and `paired:false` for the first seconds and lost commands), asks for `status` until it answers, sends `pair` up to 4 times and checks `paired:true`. Verified with real devices.
 
