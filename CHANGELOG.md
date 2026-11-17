@@ -46,6 +46,8 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 - BPM/SpO2 on the wrist (2026-11-17): the MAX30102 contact is detected and values reach the helmet (flag 0x07 for ~33 s). **Accuracy is not verified and the readings are noisy**: BPM jumped 100 / 107 / 125 / 166 / 187 at rest and SpO2 sat at 100 in 8 of 14 samples. No reference value was recorded, so it is unknown whether the sensor fit or the algorithm is at fault. Left as is.
 
+- HEAT_STRESS verified (2026-11-17, hair dryer on the DHT11, peak 47.6 C): active after the heat index stayed >= 41 C for 60 s (value 46.8 C), the card appeared on the watch and OK silenced it on the helmet, and the alarm cleared by itself when the heat index fell to about 40 C (hysteresis 1 C).
+
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.
 
