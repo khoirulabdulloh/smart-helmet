@@ -10,6 +10,8 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - Simulator, end-to-end test and `package.json` description translated to English; E2E re-run: 20/20 passed.
 - `server/README.md`: install, config, ports, MQTT topics, phone certificate setup, tools, security notes.
 
+- **Watch alarm sound** (`ssh_sound.cpp`): the overlay plays beeps on the watch speaker (ES8311). FALL/CRITICAL: three fast high beeps repeating; HIGH (e.g. IMPACT): two beeps repeating; MEDIUM/LOW: one beep. Stops when the card is closed, 15 s safety limit. The board has no vibration motor.
+
 ### Changed
 - Helmet pins changed to match the built helmet: **DHT11 → GPIO4**, **GPS RX (ESP TX1) → GPIO23** (was swapped).
 - **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
@@ -17,6 +19,9 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - Wiring doc (§1.8, §1.9 rewritten from the schematic), bill of materials and wiring diagram (v0.4) updated.
 - **MQ-2 divider: 10 kΩ over 15 kΩ** (the 3.3 kΩ is removed; briefly 10 kΩ over 15 kΩ + 3.3 kΩ): `MQ2_DIVIDER_RATIO` = 25 / 15, 5 V → 3.0 V at GPIO1. Wiring doc §1.3, BOM and diagram updated.
 - Wiring diagram v0.5: the ESP32 headers follow Waveshare's official pinout (pin 16 on both sides is VBAT, ADC channels shown, USB-C "USB"/"UART" and BAT at the bottom edge).
+
+### Tested on hardware (2026-11-17, watch)
+- Screen wake by touch and by BOOT button OK on the slimmed launcher; IMPACT alarm card appears on the watch (helmet on the meParaDx hotspot, wakes the screen) and the watch beeps. Right after flashing, touch wake once did nothing until the watch was reset via RTS.
 
 ### Fixed
 - Battery always read 0 V and raised a false `BATTERY_CRITICAL` alarm. What looked like the MQ-2 reading on GPIO6 (1364 mV) was really the battery (× 3 = 4.09 V).

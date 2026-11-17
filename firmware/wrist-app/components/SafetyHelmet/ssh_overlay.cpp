@@ -6,6 +6,7 @@
 #include <cstring>
 #include "esp_log.h"
 #include "ssh_service.hpp"
+#include "ssh_sound.hpp"
 #include "ssh_ui_common.hpp"
 
 namespace ssh {
@@ -73,6 +74,7 @@ void hide()
     s_countdown = nullptr;
     s_ok_label = nullptr;
     s_mode = Mode::None;
+    soundStop();
 }
 
 // ------------------------------------------------------------------ Pages ---
@@ -88,6 +90,7 @@ void showFall(uint8_t countdown)
 {
     clearRoot(colDanger());
     s_mode = Mode::Fall;
+    soundStart(SEV_CRITICAL);
     lv_obj_t *t = label(s_root, "FALL DETECTED", &lv_font_montserrat_24, colText());
     lv_obj_align(t, LV_ALIGN_TOP_MID, 0, 34);
     lv_obj_t *q = label(s_root, "Are you OK?", &lv_font_montserrat_34, colText(), s_w - 40);
@@ -117,6 +120,7 @@ void showAlert(uint8_t code, const Snapshot &snap)
     clearRoot(severityColor(t.severity));
     s_mode = Mode::Alert;
     s_alert_code = code;
+    soundStart(t.severity);
     lv_obj_t *w = label(s_root, "WARNING", &lv_font_montserrat_22, fg);
     lv_obj_align(w, LV_ALIGN_TOP_MID, 0, 40);
     lv_obj_t *ti = label(s_root, t.title, &lv_font_montserrat_36, fg, s_w - 30);
