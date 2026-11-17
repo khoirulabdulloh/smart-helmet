@@ -24,6 +24,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - **Helmet buzzer patterns start at the moment the alarm starts** (they were locked to a global clock, which delayed the first beep). The warning pattern (HIGH, e.g. IMPACT) is now two beeps, 200 ms on / 150 ms off, then a 0.9 s pause, like the watch (was three beeps every 5 s). Critical stays fast and continuous; the FALL countdown stays one short beep per second.
 
 ### Changed
+- All logins set to `admin` (2026-11-17, user's choice): Control Room password, MQTT admin, both helmets' MQTT passwords and worker PINs in the local `server/config.json` (git-ignored), and `MQTT_PASSWORD` in `firmware/helmet/config.h` (helmet reflashed). `server/config.example.json` keeps its placeholders. The ESP-NOW keys are unchanged (they must be exactly 16 characters).
 - Helmet pins changed to match the built helmet: **DHT11 → GPIO4**, **GPS RX (ESP TX1) → GPIO23** (was swapped).
 - **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
 - **MQ-2 AO moved to GPIO1** (GPIO6 belongs to the battery divider; the 32 kHz crystal is not fitted, so GPIO1 is free). MPU6050 INT not used.
