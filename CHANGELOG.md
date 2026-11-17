@@ -26,7 +26,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 ### Tested on hardware (2026-11-17)
 - Firmware flashed to the helmet on COM12 (new `MQ2_DIVIDER_RATIO` 25/15).
-- MPU6050 detected (I2C 0x68, `[MPU] OK`). `mpu` test: at rest |a| = 0.95–0.97 g; hard knocks raised **IMPACT** correctly (4.9, 6.6, 8.6 g, peaks up to 11 g). **FALL not yet triggered**: free-fall phases lasted only 10–60 ms (needs ≥ 100 ms, about a 5 cm drop with nothing holding the helmet), probably because of the USB cable and hand-held tests.
+- MPU6050 detected (I2C 0x68, `[MPU] OK`). `mpu` test: at rest |a| = 0.95–0.97 g; hard knocks raised **IMPACT** correctly (4.9, 6.6, 8.6 g, peaks up to 11 g). Second run with real drops: free fall (300–400 ms) and impact (2.6–12 g) detected every time, but **FALL never fired**: the helmet was picked up again before the 2 s "still" check. The final "still" stage is untested (drop the helmet and leave it untouched for ~20 s).
 - MQ-2 AO measured 0.109 V in clean air; GPIO1 reads ~60 mV, matching the 10k/15k divider. `cal` stored **R0 = 49.998** (the old 1.312 came from a floating pin).
 - A smoke test gave no clear response (GPIO1 stayed 59–70 mV); gas response was **not verified** and the test was closed by the user's decision.
 - DHT11 OK (31.3 °C, 53 %); it can fail on the first read after boot and now and then in `diag` (3 of 16 reads).
