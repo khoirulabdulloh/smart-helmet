@@ -90,6 +90,7 @@ Serial commands: `wifi` shows the settings, `setup` opens the setup hotspot, `wi
 | `sos` | test the SOS alarm without the wrist device |
 | `ack` | acknowledge alarms (as if from the Control Room) |
 | `buzz` | sound the buzzer for 3 seconds |
+| `log` / `log on` / `log off` | background log lines (MQTT, ESP-NOW, alarms, Wi-Fi events): **off by default**; answers to commands always print |
 | `buzzstop` | stop the locate / test buzzer (an active alarm needs `ack`) |
 | `status` | all helmet data as one line of JSON |
 | `mpu` | 30 s monitor of the acceleration and the fall-detector phase |

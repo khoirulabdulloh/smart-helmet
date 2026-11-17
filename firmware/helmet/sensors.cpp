@@ -1,4 +1,5 @@
 #include "sensors.h"
+#include "serial_log.h"
 #include <Wire.h>
 #include <DHT.h>
 #include <TinyGPSPlus.h>
@@ -331,7 +332,7 @@ FallEvent sensorsUpdate(uint32_t now) {
     } else {
       s_mpuOk = false;
       s_mpuRetryAt = now + 5000;
-      Serial.println("[MPU] read failed, retrying in 5 s");
+      LOG_PRINTLN("[MPU] read failed, retrying in 5 s");
     }
   } else if (now >= s_mpuRetryAt) {
     s_mpuOk = mpuInit();

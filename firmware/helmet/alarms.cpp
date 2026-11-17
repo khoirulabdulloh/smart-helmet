@@ -1,4 +1,5 @@
 #include "alarms.h"
+#include "serial_log.h"
 #include "config.h"
 #include "app_state.h"
 
@@ -75,7 +76,7 @@ static void pushEvent(AlarmCode code, AlarmState st, float value, uint8_t countd
   e.lon = s_snap.lon;
   e.gpsFix = s_snap.gpsFix;
   if (xQueueSend(g_alarmQueue, &e, 0) != pdTRUE) {
-    Serial.println("[ALARM] queue full, event dropped");
+    LOG_PRINTLN("[ALARM] queue full, event dropped");
   }
 }
 
@@ -87,7 +88,7 @@ static void setAlarm(AlarmCode code, AlarmState st, float value, uint32_t now, u
   s.since = now;
   s.lastReminder = now;
   if (st != ALARM_STATE_CLEARED) s.acked = false;
-  Serial.printf("[ALARM] %s -> %s (value %.2f)\n", alarmCodeName(code), alarmStateName(st), value);
+  LOG_PRINTF("[ALARM] %s -> %s (value %.2f)\n", alarmCodeName(code), alarmStateName(st), value);
   pushEvent(code, st, value, countdown);
   if (st == ALARM_STATE_ACTIVE && alarmSeverity(code) == SEV_MEDIUM) buzzerBeep(1);
 }
@@ -151,7 +152,7 @@ void alarmsUpdate(uint32_t now) {
 
   // ---- SOS cancelled by the wearer (hold on the watch): close it and tell the Control Room
   if (sosCancel && isOn(ALARM_SOS)) {
-    Serial.println("[ALARM] SOS cancelled by the wearer");
+    LOG_PRINTLN("[ALARM] SOS cancelled by the wearer");
     clearAlarm(ALARM_SOS, now);
   }
 
@@ -159,7 +160,7 @@ void alarmsUpdate(uint32_t now) {
   AlarmSlot &fall = s_slots[ALARM_FALL_DETECTED];
   if (fall.state == ALARM_STATE_PENDING) {
     if (fallCancel) {
-      Serial.println("[ALARM] Fall cancelled by the worker (I'm OK)");
+      LOG_PRINTLN("[ALARM] Fall cancelled by the worker (I'm OK)");
       clearAlarm(ALARM_FALL_DETECTED, now);
     } else {
       uint32_t elapsed = now - fall.since;
@@ -245,14 +246,14 @@ void alarmsUpdate(uint32_t now) {
   // ---- OK pressed on the watch for one alarm: same effect as the Control Room acknowledge, for that alarm only
   for (int c = 1; c < ALARM_COUNT; c++) {
     if (!(wristAckMask & (1u << c)) || !isOn((AlarmCode)c)) continue;
-    Serial.printf("[ALARM] %s acknowledged by the wearer\n", ALARM_INFO[c].name);
+    LOG_PRINTF("[ALARM] %s acknowledged by the wearer\n", ALARM_INFO[c].name);
     if (ALARM_INFO[c].latched) clearAlarm((AlarmCode)c, now);
     else s_slots[c].acked = true;
   }
 
   // ---- Acknowledge from the Control Room
   if (ack) {
-    Serial.println("[ALARM] Acknowledge from the Control Room");
+    LOG_PRINTLN("[ALARM] Acknowledge from the Control Room");
     for (int c = 1; c < ALARM_COUNT; c++) {
       if (!isOn((AlarmCode)c)) continue;
       if (ALARM_INFO[c].latched) clearAlarm((AlarmCode)c, now);

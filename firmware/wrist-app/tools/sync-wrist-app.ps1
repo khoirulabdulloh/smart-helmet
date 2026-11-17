@@ -138,9 +138,12 @@ if ($Flash) {
     $sp.DtrEnable = $false; $sp.RtsEnable = $false; $sp.ReadTimeout = 300
     $sp.Open()
     $sp.RtsEnable = $true; Start-Sleep -Milliseconds 150; $sp.RtsEnable = $false
+    # The log is off by default now, so ask the serial console instead of waiting for a log line
+    Start-Sleep -Seconds 8
+    $sp.DiscardInBuffer(); $sp.WriteLine("status")
     $ready = $false; $sw = [Diagnostics.Stopwatch]::StartNew()
-    while ($sw.Elapsed.TotalSeconds -lt 12 -and -not $ready) {
-        try { if ($sp.ReadLine() -match "Brookesia firmware is ready") { $ready = $true } } catch [System.TimeoutException] { }
+    while ($sw.Elapsed.TotalSeconds -lt 8 -and -not $ready) {
+        try { if ($sp.ReadLine() -match '"uptime_s"') { $ready = $true } } catch [System.TimeoutException] { }
     }
     $sp.Close()
     if ($ready) { Write-Host "WATCH READY after reset" } else { Write-Host "WARNING: no 'firmware is ready' line after the reset" }

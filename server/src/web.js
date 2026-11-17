@@ -163,10 +163,13 @@ async function handleApi (req, res, url, ctx) {
   if (path === '/api/server-info' && method === 'GET') {          // for the USB setup page
     if (!isControl) return send(res, 403, { error: 'Control Room only' })
     const addresses = []
-    for (const list of Object.values(networkInterfaces())) {
-      for (const a of list || []) if (a.family === 'IPv4' && !a.internal) addresses.push(a.address)
+    const items = []
+    for (const [name, list] of Object.entries(networkInterfaces())) {
+      for (const a of list || []) {
+        if (a.family === 'IPv4' && !a.internal) { addresses.push(a.address); items.push({ name, address: a.address }) }
+      }
     }
-    return send(res, 200, { addresses, mqttPort: config.mqttPort })
+    return send(res, 200, { addresses, items, mqttPort: config.mqttPort })
   }
 
   if (path === '/api/pc-wifi' && method === 'GET') {              // Wi-Fi names known to this PC (names only)

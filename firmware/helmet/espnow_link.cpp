@@ -1,4 +1,5 @@
 #include "espnow_link.h"
+#include "serial_log.h"
 #include <WiFi.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
@@ -133,7 +134,7 @@ static void handlePacket(const RxItem &it, uint32_t now) {
       p.mqtt_port = cfg.port;
       sendToWrist(&p, sizeof(p));
       memset(&p, 0, sizeof(p));
-      Serial.println("[ESPNOW] Watch asked for Wi-Fi: sent the saved network");
+      LOG_PRINTLN("[ESPNOW] Watch asked for Wi-Fi: sent the saved network");
     }
     StateLock lock;
     g_state.wristLastSeen = now;
@@ -177,7 +178,7 @@ static void handlePacket(const RxItem &it, uint32_t now) {
       if (h->seq != s_lastSosSeq) {          // the wrist repeats SOS until it gets an ACK
         s_lastSosSeq = h->seq;
         g_state.sosRequest = true;
-        Serial.println("[ESPNOW] SOS received from the wrist");
+        LOG_PRINTLN("[ESPNOW] SOS received from the wrist");
       }
       break;
 
@@ -188,7 +189,7 @@ static void handlePacket(const RxItem &it, uint32_t now) {
         if (h->seq != s_lastAlarmAckSeq && a->code > 0 && a->code < ALARM_COUNT) {
           s_lastAlarmAckSeq = h->seq;
           g_state.alarmAckMask |= (1u << a->code);
-          Serial.printf("[ESPNOW] Alarm %u acknowledged on the wrist\n", a->code);
+          LOG_PRINTF("[ESPNOW] Alarm %u acknowledged on the wrist\n", a->code);
         }
       }
       break;
@@ -198,7 +199,7 @@ static void handlePacket(const RxItem &it, uint32_t now) {
       if (h->seq != s_lastSosCancelSeq) {
         s_lastSosCancelSeq = h->seq;
         g_state.sosCancelRequest = true;
-        Serial.println("[ESPNOW] SOS cancel received from the wrist");
+        LOG_PRINTLN("[ESPNOW] SOS cancel received from the wrist");
       }
       break;
 
@@ -250,7 +251,7 @@ void espnowProcess(uint32_t now) {
     link = g_state.wristLastSeen != 0 && (now - g_state.wristLastSeen) < WRIST_TIMEOUT_MS;
     if (link != g_state.wristLink) {
       g_state.wristLink = link;
-      Serial.printf("[ESPNOW] Wrist %s\n", link ? "CONNECTED" : "DISCONNECTED");
+      LOG_PRINTF("[ESPNOW] Wrist %s\n", link ? "CONNECTED" : "DISCONNECTED");
     }
   }
 

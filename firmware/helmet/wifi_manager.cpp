@@ -1,4 +1,5 @@
 #include "wifi_manager.h"
+#include "serial_log.h"
 #include <WiFi.h>
 #include <WebServer.h>
 #include <DNSServer.h>
@@ -144,7 +145,7 @@ static void scanNetworks() {
                         " (" + String(WiFi.RSSI(i)) + " dBm)</option>";
   }
   WiFi.scanDelete();
-  Serial.printf("[WIFI] Scan found %d networks\n", n);
+  LOG_PRINTF("[WIFI] Scan found %d networks\n", n);
 }
 
 // --------------------------------------------------------------- Modes -----
@@ -157,7 +158,7 @@ static void startStation() {
   WiFi.setSleep(false);          // keep the radio awake so ESP-NOW packets are not missed
   WiFi.setAutoReconnect(true);
   WiFi.begin(s_cfg.ssid, s_cfg.password);
-  Serial.printf("[WIFI] Connecting to \"%s\" (2.4 GHz)...\n", s_cfg.ssid);
+  LOG_PRINTF("[WIFI] Connecting to \"%s\" (2.4 GHz)...\n", s_cfg.ssid);
 }
 
 static void startSetup() {
@@ -213,7 +214,7 @@ void wifiManagerLoop(uint32_t now) {
     } else {
       uint32_t since = s_lastConnected ? s_lastConnected : s_modeSince;
       if (now - since > WIFI_FAIL_TO_SETUP_MS) {
-        Serial.printf("[WIFI] \"%s\" not reachable for %lu s -> setup mode\n", s_cfg.ssid,
+        LOG_PRINTF("[WIFI] \"%s\" not reachable for %lu s -> setup mode\n", s_cfg.ssid,
                       (unsigned long)(WIFI_FAIL_TO_SETUP_MS / 1000));
         startSetup();
       }
@@ -249,7 +250,7 @@ void wifiManagerLoop(uint32_t now) {
     }
     // Saved Wi-Fi may be back (e.g. router restarted): retry it now and then
     if (s_haveCfg && now - s_modeSince > SETUP_RETRY_MS) {
-      Serial.println("[WIFI] Retrying the saved Wi-Fi");
+      LOG_PRINTLN("[WIFI] Retrying the saved Wi-Fi");
       stopSetup();
       startStation();
     }

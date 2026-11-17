@@ -62,7 +62,24 @@ function renderPick () {
   group('Saved on this PC', pcSaved.filter((n) => !pcCurrent.includes(n)).map((n) => ({ value: n, label: n })))
   $('pick').innerHTML = opts.join('')
 }
-$('pick').addEventListener('change', () => { if ($('pick').value) $('ssid').value = $('pick').value })
+let pcItems = [] // this PC's addresses with the adapter name
+
+// The helmet must reach this PC: use the PC's Wi-Fi address when the chosen network is the one the PC is on
+function updateHostHint () {
+  const ssid = $('ssid').value.trim()
+  const wifiItem = pcItems.find((i) => /wi-?fi|wireless|wlan/i.test(i.name))
+  const note = $('host-note')
+  if (!ssid || !pcCurrent.length) { note.textContent = ''; return }
+  if (pcCurrent.includes(ssid)) {
+    if (wifiItem) $('host').value = wifiItem.address
+    note.textContent = 'This PC is on "' + ssid + '"' + (wifiItem ? ' with address ' + wifiItem.address + ': filled in.' : '.')
+  } else {
+    note.textContent = 'Warning: this PC is on "' + pcCurrent[0] + '", not "' + ssid +
+      '". The device can only reach the server if the PC joins the same network: then enter the PC address on that network.'
+  }
+}
+$('pick').addEventListener('change', () => { if ($('pick').value) { $('ssid').value = $('pick').value; updateHostHint() } })
+$('ssid').addEventListener('input', updateHostHint)
 
 function handleScanLine (line) {
   if (!line.startsWith('{"scan"')) return
@@ -83,6 +100,7 @@ async function loadPcNetworks () {
     pcCurrent = r.current || []
     pcSaved = r.saved || []
     renderPick()
+    updateHostHint()
   } catch { /* not a Windows server, or no Wi-Fi adapter */ }
 }
 $('btn-pc').addEventListener('click', loadPcNetworks)
@@ -154,6 +172,8 @@ $('btn-clear').addEventListener('click', () => { $('log').value = '' })
 // Offer this PC's addresses as the server IP
 api('/api/server-info').then((info) => {
   $('hosts').innerHTML = info.addresses.map((a) => '<option value="' + a + '">').join('')
+  pcItems = info.items || []
   if (!$('host').value && info.addresses.length) $('host').value = info.addresses[0]
+  updateHostHint()
   if (info.mqttPort) $('port').value = info.mqttPort
 }).catch(() => {})

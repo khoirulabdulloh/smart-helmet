@@ -19,9 +19,11 @@
 #include "espnow_link.h"
 #include "mqtt_link.h"
 #include "wifi_manager.h"
+#include "serial_log.h"
 #include <ArduinoJson.h>
 #include <WiFi.h>
 
+volatile bool     g_serialLog = false;   // background log lines: off by default (serial command `log on`)
 HelmetState       g_state;
 SemaphoreHandle_t g_stateMutex = nullptr;
 QueueHandle_t     g_alarmQueue = nullptr;
@@ -65,7 +67,7 @@ static void ledUpdate(uint32_t now) {
 }
 
 // -------------------------------------------------------- Serial commands -
-//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | buzzstop | status (JSON) | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
+//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | buzzstop | status (JSON) | log on/off (background log lines, default off) | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
 //  wifi (show Wi-Fi settings) | server <ip>[:port] (set the Control Room server) | wifiscan (JSON list of networks) | wifiset {json} (Wi-Fi + server) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
 static void printInfo() {
   HelmetState s;
@@ -93,6 +95,7 @@ static void printStatusJson() {
   JsonDocument d;
   d["id"] = HELMET_ID;
   d["uptime_s"] = millis() / 1000;
+  d["log"] = (bool)g_serialLog;
   d["wifi"] = s.wifiConnected; d["mqtt"] = s.mqttConnected; d["rssi"] = s.rssi;
   d["ssid"] = wifiManagerSsid(); d["server"] = String(wifiManagerHost()) + ":" + String(wifiManagerPort());
   d["setup_mode"] = wifiManagerInSetup();
@@ -138,6 +141,9 @@ static void handleSerial() {
     else if (line == "ack") { StateLock l; g_state.ackRequest = true; }
     else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
     else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
+    else if (line == "log on") { g_serialLog = true; Serial.println("[LOG] background log lines ON"); }
+    else if (line == "log off") { g_serialLog = false; Serial.println("[LOG] background log lines OFF"); }
+    else if (line == "log") Serial.println(g_serialLog ? "[LOG] ON (log off to stop)" : "[LOG] OFF (log on to see events)");
     else if (line == "status") printStatusJson();
     else if (line == "wifiscan") printWifiScan();
     else if (line == "buzzstop") { { StateLock l; g_state.buzzStopRequest = true; } buzzerHold(false); Serial.println("[BUZZER] stopped"); }
@@ -160,7 +166,7 @@ static void handleSerial() {
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | hold | release | wifi | wifiscan | wifiset | server | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | log | hold | release | wifi | wifiscan | wifiset | server | setup | wifireset");
     line = "";
   }
 }

@@ -1,4 +1,5 @@
 #include "mqtt_link.h"
+#include "serial_log.h"
 #include <WiFi.h>
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
@@ -106,11 +107,11 @@ static void publishTelemetry() {
 static void onMessage(char *topic, byte *payload, unsigned int len) {
   JsonDocument doc;
   if (deserializeJson(doc, payload, len)) {
-    Serial.println("[MQTT] invalid command (not JSON)");
+    LOG_PRINTLN("[MQTT] invalid command (not JSON)");
     return;
   }
   const char *cmd = doc["cmd"] | "";
-  Serial.printf("[MQTT] command: %s\n", cmd);
+  LOG_PRINTF("[MQTT] command: %s\n", cmd);
 
   if (strcmp(cmd, "ack") == 0) {
     StateLock lock;
@@ -129,15 +130,15 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
 static void mqttConnect() {
   // Server comes from flash (setup page / watch); re-read every attempt in case it changed
   s_mqtt.setServer(wifiManagerHost(), wifiManagerPort());
-  Serial.printf("[MQTT] connecting to %s:%u ...\n", wifiManagerHost(), wifiManagerPort());
+  LOG_PRINTF("[MQTT] connecting to %s:%u ...\n", wifiManagerHost(), wifiManagerPort());
   bool ok = s_mqtt.connect(HELMET_ID, MQTT_USER, MQTT_PASSWORD,
                            s_topicStatus.c_str(), 1, true, "offline");   // Last Will
   if (ok) {
-    Serial.println("[MQTT] connected");
+    LOG_PRINTLN("[MQTT] connected");
     s_mqtt.publish(s_topicStatus.c_str(), "online", true);
     s_mqtt.subscribe(s_topicCmd.c_str(), 1);
   } else {
-    Serial.printf("[MQTT] failed, state=%d\n", s_mqtt.state());
+    LOG_PRINTF("[MQTT] failed, state=%d\n", s_mqtt.state());
   }
 }
 
@@ -166,8 +167,8 @@ void networkLoop(uint32_t now) {
   {
     StateLock lock;
     if (wifi != g_state.wifiConnected) {
-      Serial.printf("[WiFi] %s\n", wifi ? "connected" : "disconnected");
-      if (wifi) Serial.printf("[WiFi] IP %s, channel %d\n",
+      LOG_PRINTF("[WiFi] %s\n", wifi ? "connected" : "disconnected");
+      if (wifi) LOG_PRINTF("[WiFi] IP %s, channel %d\n",
                               WiFi.localIP().toString().c_str(), (int)WiFi.channel());
     }
     g_state.wifiConnected = wifi;

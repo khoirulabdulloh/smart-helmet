@@ -114,6 +114,7 @@ The watch answers commands on its USB port (native USB, 115200 baud is not neede
 | Command | Function |
 |---|---|
 | `help` | list the commands |
+| `log` / `log on` / `log off` | ESP-IDF log lines on the USB port: **off by default** (answers to commands always print) |
 | `info` | readable summary: battery, Wi-Fi, link, vitals, helmet data |
 | `status` | the same data as one line of JSON |
 | `wifi` | show the Wi-Fi state |

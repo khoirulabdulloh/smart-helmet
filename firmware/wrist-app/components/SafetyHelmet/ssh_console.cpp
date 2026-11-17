@@ -25,6 +25,7 @@ namespace ssh {
 namespace {
 
 constexpr const char *TAG = "SSH:console";
+bool s_log_on = false;      // ESP-IDF log lines on the USB port: off by default
 
 void out(const char *fmt, ...)
 {
@@ -94,9 +95,10 @@ void printStatusJson()
         out("{\"error\":\"service not ready\"}\r\n");
         return;
     }
-    out("{\"uptime_s\":%lld,\"battery\":%d,\"charging\":%s,\"wifi\":%s,\"ssid\":\"%s\",\"radio_on\":%s,"
+    out("{\"log\":%s,\"uptime_s\":%lld,\"battery\":%d,\"charging\":%s,\"wifi\":%s,\"ssid\":\"%s\",\"radio_on\":%s,"
         "\"espnow\":%s,\"helmet_link\":%s,\"channel\":%u,",
-        (long long)(esp_timer_get_time() / 1000000), s.battery, s.charging ? "true" : "false",
+        s_log_on ? "true" : "false", (long long)(esp_timer_get_time() / 1000000), s.battery,
+        s.charging ? "true" : "false",
         s.wifi_connected ? "true" : "false", s.wifi_ssid, s.radio_on ? "true" : "false",
         s.espnow_ready ? "true" : "false", s.link ? "true" : "false", (unsigned)s.channel);
     out("\"max30102\":%s,\"imu\":%s,\"contact\":%s,\"still\":%s,\"vitals_valid\":%s,\"bpm\":%u,\"spo2\":%u,",
@@ -206,7 +208,16 @@ void handleLine(char *line)
         return;
     }
     if (strcmp(line, "help") == 0) {
-        out("Commands: help | info | status | wifi | wifiscan | wifiset {json} | wififorget | sos | soscancel | ack <code> | wake | reboot\r\n");
+        out("Commands: help | info | status | log [on|off] | wifi | wifiscan | wifiset {json} | wififorget | sos | soscancel | ack <code> | wake | reboot\r\n");
+    } else if (strcmp(line, "log on") == 0 || strcmp(line, "log off") == 0 || strcmp(line, "log") == 0) {
+        if (strcmp(line, "log on") == 0) {
+            s_log_on = true;
+            esp_log_level_set("*", ESP_LOG_INFO);
+        } else if (strcmp(line, "log off") == 0) {
+            s_log_on = false;
+            esp_log_level_set("*", ESP_LOG_NONE);
+        }
+        out("[LOG] ESP-IDF log lines %s\r\n", s_log_on ? "ON (log off to stop)" : "OFF (log on to see events)");
     } else if (strcmp(line, "info") == 0) {
         printInfo();
     } else if (strcmp(line, "status") == 0) {
@@ -282,7 +293,8 @@ void consoleStart()
         ESP_LOGW(TAG, "Console task failed to start");
         return;
     }
-    ESP_LOGI(TAG, "Serial console ready (type help)");
+    ESP_LOGI(TAG, "Serial console ready (type help; log on shows the log lines again)");
+    esp_log_level_set("*", ESP_LOG_NONE);        // quiet by default: no continuous log on the USB port
 }
 
 } // namespace ssh
