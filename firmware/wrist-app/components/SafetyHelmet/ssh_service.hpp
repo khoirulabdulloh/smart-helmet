@@ -61,6 +61,8 @@ esp_err_t start();                  // call once from app_main, after the displa
 bool      snapshot(Snapshot &out);
 
 void requestSos();
+void requestWake();                 // wake the screen (serial command)
+void consoleStart();                // serial console on the USB port (ssh_console.cpp)
 void requestAlarmAck(uint8_t code);   // wearer pressed OK on an alarm card
 void requestSosCancel();    // wearer holds the cancel button after an SOS
 void sendFallCancel();

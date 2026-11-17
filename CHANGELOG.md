@@ -13,6 +13,9 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 - **Watch alarm sound** (`ssh_sound.cpp`): the overlay plays beeps on the watch speaker (ES8311). FALL/CRITICAL: three fast high beeps repeating; HIGH (e.g. IMPACT): two beeps repeating; MEDIUM/LOW: one beep. Stops when the card is closed, 15 s safety limit. The board has no vibration motor.
 
+- **Watch serial console** (`ssh_console.cpp`, USB): `help`, `info`, `status` (JSON), `wifi`, `wifiset`, `wififorget`, `sos`, `soscancel`, `ack <code>`, `wake`, `reboot`. Verified on the watch: `help`, `info`, `status`, `wifi`, `sos`, and the SOS state after a dashboard acknowledge.
+- Helmet serial commands **`status`** (JSON), **`buzzstop`** and **`wifiset {json}`**; MQTT command **`buzz_stop`**.
+- Dashboard: **Stop** / **Stop sound** buttons next to Sound, and a **USB setup** page (`/usb.html`, Web Serial) to set Wi-Fi and server on a helmet or a watch and to use their serial console. `GET /api/server-info` offers this PC's addresses.
 - Helmet serial command **`server <ip>[:port]`**: saves the Control Room server address in flash (used at the next MQTT connect), so a changed PC address no longer needs the setup hotspot.
 - `server/start-dashboard.bat`: one double-click to start the Control Room server and open the dashboard.
 - **Cancel SOS from the watch**: after an SOS is sent the button becomes "CANCEL SOS (hold 3 s)". New packet `PKT_SOS_CANCEL` (0x07, header only, repeated every 300 ms for up to 5 s until the helmet ACKs). The helmet clears the SOS alarm (buzzer stops, Control Room gets the cleared event). If the helmet does not answer, the SOS stays active.
@@ -53,7 +56,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 - Wrist-raise screen wake and the PWR button tested by the user (2026-11-17): both work (user-reported, no log captured).
 
-- Control Room (2026-11-17): with the helmet pointed at the PC (`server 10.150.188.142`), Helm 01 shows online with live data; the Sound button makes the helmet buzz; IMPACT and SOS alarms appear in the alarm history (IMPACT auto-clears after 30 s, SOS cleared by Cancel SOS on the watch). Acknowledge from the dashboard is still to be verified.
+- Control Room (2026-11-17): with the helmet pointed at the PC (`server 10.150.188.142`), Helm 01 shows online with live data; the Sound button makes the helmet buzz; IMPACT and SOS alarms appear in the alarm history (IMPACT auto-clears after 30 s, SOS cleared by Cancel SOS on the watch). Acknowledge from the dashboard verified: SOS (started from the watch console) stayed active until Acknowledge, then the history shows "Acknowledged (Control Room)" and the watch went back to idle. The earlier SOS that closed itself after 4-6 s was most likely a touch on the cancel button. Not yet tested live: `wifiset` saving a real Wi-Fi, and the USB setup page with a real USB device.
 
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.

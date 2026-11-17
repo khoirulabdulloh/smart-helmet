@@ -284,6 +284,21 @@ void wifiManagerHoldChannel(uint32_t now) {
   if (s_mode == MODE_SETUP) s_holdUntil = now + SETUP_HOLD_MS;
 }
 
+bool wifiManagerSetConfig(const char *ssid, const char *password, const char *host, uint16_t port) {
+  if (!ssid || !ssid[0] || strlen(ssid) >= sizeof(s_cfg.ssid)) return false;
+  if (password && strlen(password) >= sizeof(s_cfg.password)) return false;
+  if (host && strlen(host) >= sizeof(s_cfg.host)) return false;
+  copyStr(s_cfg.ssid, sizeof(s_cfg.ssid), ssid, sizeof(s_cfg.ssid));
+  copyStr(s_cfg.password, sizeof(s_cfg.password), password ? password : "", sizeof(s_cfg.password));
+  if (host && host[0]) copyStr(s_cfg.host, sizeof(s_cfg.host), host, sizeof(s_cfg.host));
+  if (port) s_cfg.port = port;
+  saveConfig();
+  Serial.printf("[WIFI] Saved over USB: \"%s\", server %s:%u\n", s_cfg.ssid, s_cfg.host, s_cfg.port);
+  if (s_mode == MODE_SETUP) s_applyAt = millis() + 500;
+  else { WiFi.disconnect(false, false); startStation(); }
+  return true;
+}
+
 bool wifiManagerSetServer(const char *host, uint16_t port) {
   if (!host || !host[0] || strlen(host) >= sizeof(s_cfg.host)) return false;
   copyStr(s_cfg.host, sizeof(s_cfg.host), host, sizeof(s_cfg.host));

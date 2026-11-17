@@ -127,6 +127,7 @@ void alarmsHandleFallEvent(const FallEvent &evt, uint32_t now) {
 void alarmsUpdate(uint32_t now) {
   bool sos, sosCancel, fallCancel, ack;
   uint32_t wristAckMask;
+  bool buzzStop;
   uint16_t buzzSec;
   {
     StateLock lock;
@@ -137,8 +138,10 @@ void alarmsUpdate(uint32_t now) {
     fallCancel = g_state.fallCancelRequest; g_state.fallCancelRequest = false;
     ack = g_state.ackRequest;               g_state.ackRequest = false;
     buzzSec = g_state.buzzRequestSec;       g_state.buzzRequestSec = 0;
+    buzzStop = g_state.buzzStopRequest;     g_state.buzzStopRequest = false;
   }
   if (buzzSec) buzzerLocate(buzzSec);
+  if (buzzStop) { buzzerLocate(0); buzzerHold(false); }     // Control Room: stop the locate sound
 
   // ---- SOS from the wrist
   if (sos) {

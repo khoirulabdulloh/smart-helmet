@@ -39,6 +39,7 @@ struct HelmetState {
   // --- Commands from the Control Room
   bool     ackRequest        = false;
   uint16_t buzzRequestSec    = 0;
+  bool     buzzStopRequest   = false;   // stop the locate/bench buzzer (not an active alarm)
 
   // --- Connection status (written by the network loop)
   bool     wifiConnected  = false;

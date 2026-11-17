@@ -19,6 +19,7 @@
 #include "espnow_link.h"
 #include "mqtt_link.h"
 #include "wifi_manager.h"
+#include <ArduinoJson.h>
 
 HelmetState       g_state;
 SemaphoreHandle_t g_stateMutex = nullptr;
@@ -63,8 +64,8 @@ static void ledUpdate(uint32_t now) {
 }
 
 // -------------------------------------------------------- Serial commands -
-//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
-//  wifi (show Wi-Fi settings) | server <ip>[:port] (set the Control Room server) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
+//  info | cal (gas calibration) | ack | sos (test SOS) | buzz | buzzstop | status (JSON) | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
+//  wifi (show Wi-Fi settings) | server <ip>[:port] (set the Control Room server) | wifiset {json} (Wi-Fi + server) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
 static void printInfo() {
   HelmetState s;
   { StateLock lock; s = g_state; }
@@ -84,17 +85,47 @@ static void printInfo() {
   Serial.println("------------------------------------------------");
 }
 
+// One-line JSON with all helmet data: for tools and the dashboard's USB page.
+static void printStatusJson() {
+  HelmetState s;
+  { StateLock lock; s = g_state; }
+  JsonDocument d;
+  d["id"] = HELMET_ID;
+  d["uptime_s"] = millis() / 1000;
+  d["wifi"] = s.wifiConnected; d["mqtt"] = s.mqttConnected; d["rssi"] = s.rssi;
+  d["ssid"] = wifiManagerSsid(); d["server"] = String(wifiManagerHost()) + ":" + String(wifiManagerPort());
+  d["setup_mode"] = wifiManagerInSetup();
+  if (!isnan(s.tempC)) d["temp_c"] = s.tempC;
+  if (!isnan(s.humidity)) d["humidity"] = s.humidity;
+  if (!isnan(s.heatIndexC)) d["heat_index_c"] = s.heatIndexC;
+  d["gas_mv"] = s.gasRawMv; d["gas_ratio"] = isnan(s.gasRatio) ? 0 : s.gasRatio; d["gas_level"] = (int)s.gasLevel;
+  d["gps_fix"] = s.gpsFix; d["sats"] = s.sats; d["lat"] = s.lat; d["lon"] = s.lon;
+  d["battery_v"] = s.batteryV; d["battery_pct"] = s.batteryPct;
+  d["mpu_ok"] = sensorsMpuOk();
+  d["wrist_link"] = s.wristLink; d["bpm"] = s.bpm; d["spo2"] = s.spo2; d["wrist_battery"] = s.wristBattery;
+  d["active_alarms"] = s.activeAlarms; d["fall_pending"] = s.fallPending;
+  serializeJson(d, Serial);
+  Serial.println();
+}
+
 static void handleSerial() {
   static String line;
   while (Serial.available()) {
     char c = Serial.read();
-    if (c != '\n' && c != '\r') { if (line.length() < 32) line += c; continue; }
+    if (c != '\n' && c != '\r') { if (line.length() < 255) line += c; continue; }
     line.trim();
     if (line == "info") printInfo();
     else if (line == "cal") { sensorsRequestGasCalibration(); Serial.println("[GAS] calibration started (10 s)"); }
     else if (line == "ack") { StateLock l; g_state.ackRequest = true; }
     else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
     else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
+    else if (line == "status") printStatusJson();
+    else if (line == "buzzstop") { { StateLock l; g_state.buzzStopRequest = true; } buzzerHold(false); Serial.println("[BUZZER] stopped"); }
+    else if (line.startsWith("wifiset ")) {         // wifiset {"ssid":"..","pass":"..","host":"..","port":1883}
+      JsonDocument d;
+      if (deserializeJson(d, line.c_str() + 8) || !wifiManagerSetConfig(d["ssid"] | "", d["pass"] | "", d["host"] | "", d["port"] | 0))
+        Serial.println("[WIFI] wifiset failed: need JSON with ssid (max 32), pass (max 64), host, port");
+    }
     else if (line == "hold") { buzzerHold(true); Serial.println("[BUZZER] GPIO10 HIGH until `release` (max 10 min)"); }
     else if (line == "release") { buzzerHold(false); Serial.println("[BUZZER] released"); }
     else if (line == "diag") sensorsRequestDiag();
@@ -109,7 +140,7 @@ static void handleSerial() {
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | hold | release | wifi | server <ip> | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | hold | release | wifi | wifiset | server | setup | wifireset");
     line = "";
   }
 }

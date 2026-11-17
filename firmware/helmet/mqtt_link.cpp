@@ -102,7 +102,7 @@ static void publishTelemetry() {
 }
 
 // --------------------------------------------- Commands from the Control Room
-// {"cmd":"ack"} | {"cmd":"buzz","seconds":5} | {"cmd":"calibrate_gas"}
+// {"cmd":"ack"} | {"cmd":"buzz","seconds":5} | {"cmd":"buzz_stop"} | {"cmd":"calibrate_gas"}
 static void onMessage(char *topic, byte *payload, unsigned int len) {
   JsonDocument doc;
   if (deserializeJson(doc, payload, len)) {
@@ -118,6 +118,9 @@ static void onMessage(char *topic, byte *payload, unsigned int len) {
   } else if (strcmp(cmd, "buzz") == 0) {
     StateLock lock;
     g_state.buzzRequestSec = constrain((int)(doc["seconds"] | 5), 1, 60);
+  } else if (strcmp(cmd, "buzz_stop") == 0) {
+    StateLock lock;
+    g_state.buzzStopRequest = true;
   } else if (strcmp(cmd, "calibrate_gas") == 0) {
     sensorsRequestGasCalibration();
   }

@@ -4,6 +4,7 @@ import { createServer as createHttp } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
 import { join, normalize, extname } from 'node:path'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
+import { networkInterfaces } from 'node:os'
 import { WebSocketServer } from 'ws'
 import { config, ROOT } from './config.js'
 import { hub } from './hub.js'
@@ -136,10 +137,20 @@ async function handleApi (req, res, url, ctx) {
     if (m[2] === 'ack') return send(res, 200, { ok: true, delivered: hub.acknowledge(id) })
     const body = await readJson(req)
     const allowed = { buzz: { cmd: 'buzz', seconds: Math.min(Math.max(Number(body.seconds) || 5, 1), 60) },
+      buzz_stop: { cmd: 'buzz_stop' },
       calibrate_gas: { cmd: 'calibrate_gas' } }
     const cmd = allowed[body.cmd]
     if (!cmd) return send(res, 400, { error: 'Unknown command' })
     return send(res, 200, { ok: true, delivered: hub.command(id, cmd) })
+  }
+
+  if (path === '/api/server-info' && method === 'GET') {          // for the USB setup page
+    if (!isControl) return send(res, 403, { error: 'Control Room only' })
+    const addresses = []
+    for (const list of Object.values(networkInterfaces())) {
+      for (const a of list || []) if (a.family === 'IPv4' && !a.internal) addresses.push(a.address)
+    }
+    return send(res, 200, { addresses, mqttPort: config.mqttPort })
   }
 
   if (path === '/api/alarms' && method === 'GET') {

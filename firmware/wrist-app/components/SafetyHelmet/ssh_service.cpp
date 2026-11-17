@@ -770,6 +770,7 @@ esp_err_t start()
     if (xTaskCreate(serviceTask, "ssh_service", 8192, nullptr, 5, nullptr) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
+    consoleStart();
     return ESP_OK;
 }
 
@@ -784,6 +785,7 @@ bool snapshot(Snapshot &out)
 }
 
 void requestSos()          { if (s_mutex) { Lock l; r_sos = true; } }
+void requestWake()         { s_wake_request = true; }
 void requestAlarmAck(uint8_t code) { if (s_mutex) { Lock l; r_alarm_ack = code; } }
 void requestSosCancel()    { if (s_mutex) { Lock l; r_sos_cancel = true; } }
 void sendFallCancel()      { if (s_mutex) { Lock l; r_cancel = true; } }

@@ -106,3 +106,22 @@ To check on the real watch:
 - Wi-Fi sharing in both directions
 - interaction with Gravitysphere (both use the IMU) and Xiaozhi (both use Wi-Fi)
 - battery life with power save disabled
+
+## Serial console (USB)
+
+The watch answers commands on its USB port (native USB, 115200 baud is not needed). Log lines keep streaming at the same time.
+
+| Command | Function |
+|---|---|
+| `help` | list the commands |
+| `info` | readable summary: battery, Wi-Fi, link, vitals, helmet data |
+| `status` | the same data as one line of JSON |
+| `wifi` | show the Wi-Fi state |
+| `wifiset {"ssid":"..","pass":".."}` | switch the Wi-Fi radio on and join this network (kept in flash) |
+| `wififorget` | erase the saved Wi-Fi |
+| `sos` / `soscancel` | send or cancel an SOS as if the button was held |
+| `ack <code>` | acknowledge an alarm on the helmet (as OK on the card) |
+| `wake` | wake the screen |
+| `reboot` | restart the watch |
+
+The dashboard's **USB setup** page (Chrome or Edge) uses these commands and the helmet's `wifiset`.

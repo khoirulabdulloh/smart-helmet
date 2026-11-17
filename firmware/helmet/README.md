@@ -90,6 +90,13 @@ Serial commands: `wifi` shows the settings, `setup` opens the setup hotspot, `wi
 | `sos` | test the SOS alarm without the wrist device |
 | `ack` | acknowledge alarms (as if from the Control Room) |
 | `buzz` | sound the buzzer for 3 seconds |
+| `buzzstop` | stop the locate / test buzzer (an active alarm needs `ack`) |
+| `status` | all helmet data as one line of JSON |
+| `mpu` | 30 s monitor of the acceleration and the fall-detector phase |
+| `diag` | GPS, DHT11, raw ADC and I2C diagnostics |
+| `hold` / `release` | keep GPIO10 HIGH for measuring the buzzer circuit (max 10 min) |
+| `server <ip>[:port]` | save the Control Room server address |
+| `wifiset {"ssid":"..","pass":"..","host":"..","port":1883}` | save Wi-Fi and server (used by the dashboard's USB setup page) |
 | `wifi` | show saved Wi-Fi, server and mode |
 | `setup` | open the Wi-Fi setup hotspot (keeps the saved Wi-Fi) |
 | `wifireset` | erase the saved Wi-Fi and open the setup hotspot |

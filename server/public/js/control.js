@@ -78,6 +78,7 @@ function renderAlarms () {
         <div class="actions">
           ${a.acked ? '' : `<button class="btn small ${a.severity === 'critical' ? 'danger' : ''}" data-ack="${a.h.id}">Acknowledge</button>`}
           <button class="btn small" data-buzz="${a.h.id}">Sound helmet</button>
+          <button class="btn small" data-buzzstop="${a.h.id}">Stop sound</button>
           ${typeof a.lat === 'number' ? `<button class="btn small" data-map="${a.h.id}">Show on map</button>` : ''}
         </div>
       </article>`
@@ -120,7 +121,8 @@ function renderHelmets () {
         </div>
         <div class="helmet-foot">
           <span>Last data: ${esc(timeAgo(h.lastSeen))}</span>
-          <button class="btn small" data-buzz="${h.id}" ${fresh ? '' : 'disabled'}>Sound</button>
+          <span><button class="btn small" data-buzz="${h.id}" ${fresh ? '' : 'disabled'}>Sound</button>
+          <button class="btn small" data-buzzstop="${h.id}" ${fresh ? '' : 'disabled'}>Stop</button></span>
         </div>
       </article>`
   }).join('')
@@ -209,6 +211,8 @@ document.addEventListener('click', async (e) => {
       if (!r.delivered) alert('The helmet is offline: the acknowledge is logged and the helmet buzzer stops when it reconnects.')
     } else if (b.dataset.buzz) {
       await api(`/api/helmets/${b.dataset.buzz}/cmd`, { method: 'POST', body: { cmd: 'buzz', seconds: 5 } })
+    } else if (b.dataset.buzzstop) {
+      await api(`/api/helmets/${b.dataset.buzzstop}/cmd`, { method: 'POST', body: { cmd: 'buzz_stop' } })
     } else if (b.dataset.map) {
       focusOnMap(b.dataset.map)
     }
