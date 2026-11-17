@@ -114,13 +114,12 @@
   <circle cx="430" cy="285" r="4.5" fill="#0891b2"/>
   <path class="w" stroke="#111827" d="M430,285 L430,300"/>
   <path class="sym" d="M430,300 l-6,4 l12,8 l-12,8 l12,8 l-12,8 l12,8 l-6,4"/>
-  <text x="442" y="320" class="lbl">R2 15 kΩ + 3.3 kΩ</text>
-  <text x="442" y="336" class="muted">in series = 18.3 kΩ</text>
+  <text x="442" y="324" class="lbl">R2 15 kΩ</text>
   <path class="w" stroke="#111827" d="M430,348 L430,362"/>
   <g><rect x="408" y="362" width="44" height="20" rx="4" fill="#111827"/><text x="430" y="376" text-anchor="middle" class="tagt">GND</text></g>
   <!-- to GPIO1 -->
   <path class="w" stroke="#0891b2" d="M430,285 L540,285 L540,370 L600,370"/>
-  <text x="548" y="342" class="lbl" fill="#0891b2">≤ 3.23 V</text>
+  <text x="548" y="342" class="lbl" fill="#0891b2">≤ 3.0 V</text>
   <text x="110" y="398" class="muted">Optional: 100 nF from GPIO1 to GND (noise filter)</text>
 
   <!-- ============================== MPU6050 ============================== -->

@@ -14,7 +14,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
 - **MQ-2 AO moved to GPIO1** (GPIO6 belongs to the battery divider; the 32 kHz crystal is not fitted, so GPIO1 is free). MPU6050 INT not used.
 - Wiring doc (§1.8, §1.9 rewritten from the schematic), bill of materials and wiring diagram (v0.4) updated.
-- **MQ-2 divider: 10 kΩ over 15 kΩ + 3.3 kΩ in series** (no 18 kΩ at hand): `MQ2_DIVIDER_RATIO` = 28.3 / 18.3, 5 V → 3.23 V at GPIO1. Wiring doc §1.3, BOM and diagram updated.
+- **MQ-2 divider: 10 kΩ over 15 kΩ** (the 3.3 kΩ is removed; briefly 10 kΩ over 15 kΩ + 3.3 kΩ): `MQ2_DIVIDER_RATIO` = 25 / 15, 5 V → 3.0 V at GPIO1. Wiring doc §1.3, BOM and diagram updated.
 - Wiring diagram v0.5: the ESP32 headers follow Waveshare's official pinout (pin 16 on both sides is VBAT, ADC channels shown, USB-C "USB"/"UART" and BAT at the bottom edge).
 
 ### Fixed

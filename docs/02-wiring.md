@@ -71,17 +71,15 @@ Document version: 0.2 (draft) · Date: 2026-11-11
                       │
                    [R2 15kΩ]
                       │
-                   [R3 3.3kΩ]     R2 + R3 in series = 18.3 kΩ
-                      │
                      GND
  MQ-2 DO ── not used
 ```
 
-- Voltage at GPIO1 = AO × 18.3k / (10k + 18.3k) → 5.0 V becomes **about 3.23 V**, safe for the ESP32.
-- The built helmet uses **15k + 3.3k in series** because no 18k was available (an 18k alone works the same; then set `MQ2_DIVIDER_RATIO` to 28/18).
+- Voltage at GPIO1 = AO × 15k / (10k + 15k) → 5.0 V becomes **3.0 V**, safe for the ESP32.
+- The built helmet uses **10k + 15k** (no 3.3k). An 18k for R2 would also work; then set `MQ2_DIVIDER_RATIO` to 28/18.
 - **Before connecting GPIO1**, power the MQ-2 from 5 V and measure the divider's middle point: it must be **≤ about 3.2 V**.
 - Add a **100 nF** capacitor from GPIO1 to GND to reduce noise (optional, recommended).
-- The firmware multiplies the ADC value back (`MQ2_DIVIDER_RATIO` = 28.3/18.3) to get the real AO voltage.
+- The firmware multiplies the ADC value back (`MQ2_DIVIDER_RATIO` = 25/15) to get the real AO voltage.
 
 ### 1.4 MPU6050 (GY-521)
 
