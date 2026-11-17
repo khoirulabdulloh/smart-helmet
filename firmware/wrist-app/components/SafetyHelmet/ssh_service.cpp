@@ -44,6 +44,11 @@ uint8_t  s_scan_ch = 1;
 uint32_t s_next_scan = 0, s_next_hb = 0, s_next_vitals = 0, s_next_sys = 0, s_next_ps = 0;
 uint16_t s_sos_seq = 0;
 uint32_t s_next_sos = 0;
+uint16_t s_alarm_ack_seq = 0;
+uint8_t  s_alarm_ack_code = 0;
+bool     s_alarm_ack_pending = false;
+uint32_t s_next_alarm_ack = 0, s_alarm_ack_deadline = 0;
+int      r_alarm_ack = -1;                  // request from the UI: alarm code, -1 = none
 uint16_t s_sos_cancel_seq = 0;
 uint32_t s_next_sos_cancel = 0, s_sos_cancel_deadline = 0;
 uint16_t s_cancel_seq = 0;
@@ -183,6 +188,8 @@ void handlePacket(const RxItem &it, uint32_t now)
             if (a->acked_type == PKT_SOS && a->acked_seq == s_sos_seq && s_snap.sos == SosState::Sending) {
                 s_snap.sos = SosState::Sent;
                 ESP_LOGI(TAG, "SOS confirmed by the helmet");
+            } else if (a->acked_type == PKT_ALARM_ACK && a->acked_seq == s_alarm_ack_seq) {
+                s_alarm_ack_pending = false;
             } else if (a->acked_type == PKT_SOS_CANCEL && a->acked_seq == s_sos_cancel_seq && s_snap.sos_cancel_pending) {
                 s_snap.sos_cancel_pending = false;
                 s_snap.sos = SosState::Idle;
@@ -549,6 +556,20 @@ void serviceTask(void *)
             s_next_sos = now;
             ESP_LOGI(TAG, "SOS requested");
         }
+        int ack_code = -1;
+        {
+            Lock lock;
+            ack_code = r_alarm_ack;
+            r_alarm_ack = -1;
+        }
+        if (ack_code > 0) {
+            s_alarm_ack_code = (uint8_t)ack_code;
+            s_alarm_ack_seq = ++s_seq;
+            s_alarm_ack_pending = true;
+            s_next_alarm_ack = now;
+            s_alarm_ack_deadline = now + 5000;
+            ESP_LOGI(TAG, "Alarm %d acknowledged on the watch", ack_code);
+        }
         if (do_sos_cancel) {
             s_sos_cancel_seq = ++s_seq;
             s_next_sos_cancel = now;
@@ -676,6 +697,17 @@ void serviceTask(void *)
                 Lock lock;
                 sos_cancel_pending = s_snap.sos_cancel_pending;
             }
+            if (s_alarm_ack_pending) {
+                if (due(now, s_alarm_ack_deadline)) {
+                    s_alarm_ack_pending = false;               // helmet did not answer
+                } else if (due(now, s_next_alarm_ack)) {
+                    s_next_alarm_ack = now + 300;
+                    AlarmAckPkt p;
+                    fillHeader(p.h, PKT_ALARM_ACK, s_alarm_ack_seq);
+                    p.code = s_alarm_ack_code;
+                    sendToHelmet(&p, sizeof(p));
+                }
+            }
             if (sos_cancel_pending) {
                 if (due(now, s_sos_cancel_deadline)) {
                     Lock lock;
@@ -752,6 +784,7 @@ bool snapshot(Snapshot &out)
 }
 
 void requestSos()          { if (s_mutex) { Lock l; r_sos = true; } }
+void requestAlarmAck(uint8_t code) { if (s_mutex) { Lock l; r_alarm_ack = code; } }
 void requestSosCancel()    { if (s_mutex) { Lock l; r_sos_cancel = true; } }
 void sendFallCancel()      { if (s_mutex) { Lock l; r_cancel = true; } }
 void shareWifiWithHelmet() { if (s_mutex) { Lock l; r_share = true; } }

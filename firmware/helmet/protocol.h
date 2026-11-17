@@ -17,6 +17,7 @@ typedef enum {
   PKT_FALL_CANCEL = 0x04,
   PKT_WIFI_CONFIG = 0x05,   /* Wi-Fi + server address; watch -> helmet, or helmet -> watch as the
                                answer to PKT_WIFI_REQUEST */
+  PKT_ALARM_ACK   = 0x08,   /* wearer pressed OK on an alarm card: silence/close that alarm on the helmet */
   PKT_SOS_CANCEL  = 0x07,   /* wearer cancels an SOS from the watch (hold 3 s); header only, repeated until ACK */
   PKT_WIFI_REQUEST = 0x06,  /* watch has no Wi-Fi: asks the helmet for its saved Wi-Fi (header only) */
   /* helmet -> wrist */
@@ -88,6 +89,7 @@ typedef struct {
 
 typedef struct { PktHeader h; } SosPkt;
 typedef struct { PktHeader h; } FallCancelPkt;
+typedef struct { PktHeader h; uint8_t code; } AlarmAckPkt;   /* code = AlarmCode of the card */
 
 typedef struct {
   PktHeader h;

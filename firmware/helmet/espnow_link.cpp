@@ -27,6 +27,7 @@ struct PendingAlert { bool used; AlertPkt pkt; uint8_t tries; uint32_t next; };
 static PendingAlert s_pend[ALARM_COUNT];
 static uint16_t s_lastSosSeq = 0xFFFF;
 static uint16_t s_lastSosCancelSeq = 0xFFFF;
+static uint16_t s_lastAlarmAckSeq = 0xFFFF;
 static uint16_t s_lastCancelSeq = 0xFFFF;
 
 // Runs in the Wi-Fi task: only copy into the queue, do not process here.
@@ -177,6 +178,18 @@ static void handlePacket(const RxItem &it, uint32_t now) {
         s_lastSosSeq = h->seq;
         g_state.sosRequest = true;
         Serial.println("[ESPNOW] SOS received from the wrist");
+      }
+      break;
+
+    case PKT_ALARM_ACK:
+      if (it.len >= sizeof(AlarmAckPkt)) {
+        const AlarmAckPkt *a = (const AlarmAckPkt *)it.data;
+        sendAck(h->seq, h->type);
+        if (h->seq != s_lastAlarmAckSeq && a->code > 0 && a->code < ALARM_COUNT) {
+          s_lastAlarmAckSeq = h->seq;
+          g_state.alarmAckMask |= (1u << a->code);
+          Serial.printf("[ESPNOW] Alarm %u acknowledged on the wrist\n", a->code);
+        }
       }
       break;
 

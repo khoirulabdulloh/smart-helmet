@@ -61,6 +61,7 @@ esp_err_t start();                  // call once from app_main, after the displa
 bool      snapshot(Snapshot &out);
 
 void requestSos();
+void requestAlarmAck(uint8_t code);   // wearer pressed OK on an alarm card
 void requestSosCancel();    // wearer holds the cancel button after an SOS
 void sendFallCancel();
 void shareWifiWithHelmet();         // manual "send Wi-Fi to helmet"

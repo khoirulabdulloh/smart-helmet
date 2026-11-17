@@ -34,6 +34,7 @@ struct HelmetState {
   bool     sosRequest        = false;
   bool     fallCancelRequest = false;
   bool     sosCancelRequest  = false;
+  uint32_t alarmAckMask      = 0;      // bit n = wearer pressed OK for AlarmCode n
 
   // --- Commands from the Control Room
   bool     ackRequest        = false;

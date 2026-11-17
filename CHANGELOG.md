@@ -18,6 +18,9 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 - **Reliable alerts helmet -> watch**: the watch ACKs every `PKT_ALERT` and the helmet repeats it (same seq, every 400 ms, up to ~20 s, one slot per alarm code) until the ACK arrives; the watch drops repeats of an alert it already handled. Before, one lost ESP-NOW frame meant the card did not appear until another event.
 
+- **OK on a watch alarm card now reaches the helmet**: new `PKT_ALARM_ACK` (0x08, carries the alarm code, repeated every 300 ms for up to 5 s until the helmet ACKs). The helmet closes a latched alarm (FALL, IMPACT) or silences the others, for that alarm only; before, OK only closed the card and the helmet buzzer kept sounding.
+- **Helmet buzzer patterns start at the moment the alarm starts** (they were locked to a global clock, which delayed the first beep). The warning pattern (HIGH, e.g. IMPACT) is now two beeps, 200 ms on / 150 ms off, then a 0.9 s pause, like the watch (was three beeps every 5 s). Critical stays fast and continuous; the FALL countdown stays one short beep per second.
+
 ### Changed
 - Helmet pins changed to match the built helmet: **DHT11 → GPIO4**, **GPS RX (ESP TX1) → GPIO23** (was swapped).
 - **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
@@ -39,6 +42,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ### Tested on hardware (2026-11-17, gas and alert delivery)
 - MQ-2 gas response verified with an unlit butane lighter: AO rose from ~206 mV to 918 mV (ratio 0.135), `GAS_DANGER` raised and cleared as the gas dispersed; baseline returned to normal afterwards (no recalibration needed, R0 49.998).
 - After the alert retry change, IMPACT alarms appear on the watch immediately (user-reported).
+- OK on the watch card silences/closes the alarm on the helmet; the helmet buzzer now starts immediately with the two-beep pattern (user-reported).
 
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.

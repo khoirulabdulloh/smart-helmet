@@ -126,12 +126,14 @@ void alarmsHandleFallEvent(const FallEvent &evt, uint32_t now) {
 
 void alarmsUpdate(uint32_t now) {
   bool sos, sosCancel, fallCancel, ack;
+  uint32_t wristAckMask;
   uint16_t buzzSec;
   {
     StateLock lock;
     s_snap = g_state;
     sos = g_state.sosRequest;               g_state.sosRequest = false;
     sosCancel = g_state.sosCancelRequest;   g_state.sosCancelRequest = false;
+    wristAckMask = g_state.alarmAckMask;    g_state.alarmAckMask = 0;
     fallCancel = g_state.fallCancelRequest; g_state.fallCancelRequest = false;
     ack = g_state.ackRequest;               g_state.ackRequest = false;
     buzzSec = g_state.buzzRequestSec;       g_state.buzzRequestSec = 0;
@@ -237,6 +239,14 @@ void alarmsUpdate(uint32_t now) {
   battery(s_snap.batteryPct, ALARM_BATTERY_LOW, ALARM_BATTERY_CRITICAL);
   if (s_snap.wristLink) battery(s_snap.wristBattery, ALARM_WRIST_BATTERY_LOW, ALARM_WRIST_BATTERY_CRITICAL);
 
+  // ---- OK pressed on the watch for one alarm: same effect as the Control Room acknowledge, for that alarm only
+  for (int c = 1; c < ALARM_COUNT; c++) {
+    if (!(wristAckMask & (1u << c)) || !isOn((AlarmCode)c)) continue;
+    Serial.printf("[ALARM] %s acknowledged by the wearer\n", ALARM_INFO[c].name);
+    if (ALARM_INFO[c].latched) clearAlarm((AlarmCode)c, now);
+    else s_slots[c].acked = true;
+  }
+
   // ---- Acknowledge from the Control Room
   if (ack) {
     Serial.println("[ALARM] Acknowledge from the Control Room");
@@ -294,20 +304,37 @@ void buzzerUpdate(uint32_t now) {
   }
   bool pending = s_slots[ALARM_FALL_DETECTED].state == ALARM_STATE_PENDING;
 
+  // Every pattern starts the moment its mode begins (not on a global clock), so the first beep is
+  // immediate. HIGH is "tit tit ... tit tit", the same as the watch.
+  enum Mode : uint8_t { M_OFF, M_CRITICAL, M_PENDING, M_LOCATE, M_HIGH, M_INFO };
+  static Mode s_mode = M_OFF;
+  static uint32_t s_modeStart = 0;
+  Mode mode = M_OFF;
+  if (critical)                     mode = M_CRITICAL;
+  else if (pending)                 mode = M_PENDING;
+  else if (now < s_locateUntil)     mode = M_LOCATE;
+  else if (high)                    mode = M_HIGH;
+  else if (s_beepsLeft)             mode = M_INFO;
+  if (mode != s_mode) { s_mode = mode; s_modeStart = now; }
+  const uint32_t mt = now - s_modeStart;
+
   bool on = false;
-  if (critical) {
-    on = (now % 200) < 100;                         // emergency: 100 ms on / 100 ms off
-  } else if (pending) {
-    on = (now % 1000) < 200;                        // fall countdown: one beep per second
-  } else if (now < s_locateUntil) {
-    on = (now % 500) < 250;                         // locate helmet (Control Room command)
-  } else if (high) {
-    uint32_t t = now % 5000;                        // warning: 3 beeps every 5 s
-    on = (t < 300) || (t >= 600 && t < 900) || (t >= 1200 && t < 1500);
-  } else if (s_beepsLeft) {
-    uint32_t t = now - s_beepStart;                 // info: 150 ms beeps
-    if (t >= 300) { s_beepsLeft--; s_beepStart = now; t = 0; }
-    on = s_beepsLeft && t < 150;
+  switch (mode) {
+    case M_CRITICAL: on = (mt % 200) < 100; break;          // emergency: 100 ms on / 100 ms off
+    case M_PENDING:  on = (mt % 1000) < 200; break;         // fall countdown: one beep per second
+    case M_LOCATE:   on = (mt % 500) < 250; break;          // locate helmet (Control Room command)
+    case M_HIGH: {                                          // warning: 2 beeps, pause 0.9 s, repeat
+      const uint32_t t = mt % 1600;
+      on = (t < 200) || (t >= 350 && t < 550);
+      break;
+    }
+    case M_INFO: {                                          // info: 150 ms beeps
+      uint32_t t = now - s_beepStart;
+      if (t >= 300) { s_beepsLeft--; s_beepStart = now; t = 0; }
+      on = s_beepsLeft && t < 150;
+      break;
+    }
+    default: break;
   }
   if (s_holdUntil && (int32_t)(s_holdUntil - now) > 0) on = true;
   digitalWrite(PIN_BUZZER, on ? HIGH : LOW);

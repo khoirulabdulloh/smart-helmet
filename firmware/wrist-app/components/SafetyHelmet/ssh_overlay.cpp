@@ -122,7 +122,11 @@ void showFall(uint8_t countdown)
 // Buttons must not delete themselves inside their own event: hide on the next LVGL cycle
 void hideLater() { lv_async_call([](void *) { hide(); }, nullptr); }
 
-void onAlertOk(lv_event_t *) { hideLater(); }
+void onAlertOk(lv_event_t *)
+{
+    requestAlarmAck(s_alert_code);     // tell the helmet: silence / close this alarm there too
+    hideLater();
+}
 
 void showAlert(uint8_t code, const Snapshot &snap)
 {
