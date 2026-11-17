@@ -56,8 +56,8 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Docs | `docs/` | ✅ English: spec, wiring, BOM, helmet wiring diagram (SVG) |
 | Helmet firmware (Arduino, ESP32-C5) | `firmware/helmet/` | ✅ Flashed and running. Wi-Fi manager (flash storage, setup hotspot, Wi-Fi from/to the watch), MQTT online on the dashboard. Sensors DHT11, GPS, battery and MPU6050 detection verified; MQ-2 calibrated but gas response unverified; fall/impact thresholds untested. Latest build flashed on COM12 (2026-11-17) |
 | Watch app (ESP-IDF, inside factory launcher) | `firmware/wrist-app/` | ✅ Flashed and running. Tested: install next to factory apps, helmet link, helmet → watch Wi-Fi sharing, screen sleep with tap/BOOT/PWR wake, IMU ~1 g. **Untested:** BPM/SpO2 on the wrist, SOS, fall flow, alarm cards, wrist-raise and alarm wake |
-| Server + dashboard + worker web app | `server/` | ✅ Working with the real helmet. 20/20 E2E tests passed before the English translation; **re-run them** |
-| Helmet simulator / E2E test | `server/tools/` | ⚠️ Work, but still contain Indonesian text |
+| Server + dashboard + worker web app | `server/` | ✅ Working with the real helmet. 20/20 E2E tests pass after the English translation (re-run 2026-11-17) |
+| Helmet simulator / E2E test | `server/tools/` | ✅ English; the E2E test checks the simulator output text `acknowledge received`, so keep them in sync |
 | Server README | `server/README.md` | ✅ Written (2026-11-17) |
 | Standalone Arduino watch sketch | `firmware/wrist/` | ⛔ Superseded, do not flash. Can be deleted |
 | Known log noise | watch | `wifi: Haven't to connect to a suitable AP now!` about once per second while the watch has no Wi-Fi. Harmless |
@@ -66,7 +66,6 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 ## 5. Next steps (in order)
 
 1. **Firmware-only work while hardware testing is paused:**
-   - English text in `server/tools/simulate.js` and `server/tools/e2e-test.mjs`; then re-run the server tests (`cd server && npm start`, then `node tools/e2e-test.mjs`).
    - Write `server/README.md`: install, `config.json`, ports (MQTT 1883, HTTPS 8443, cert page 8090, localhost preview 8091), certificate install on phones, simulator, security notes (`data/` holds the CA key and VAPID keys).
    - Optional: delete `firmware/wrist/`; rate-limit the watch's ESP-NOW sends while it has no Wi-Fi to quiet the log.
 2. **When the user says the sensors are wired:** run the hardware tests in [firmware/helmet/README.md](firmware/helmet/README.md) and the "Not tested yet" list in [firmware/wrist-app/README.md](firmware/wrist-app/README.md) (gas `cal` first, fall thresholds, SOS, "I'M OK", alarm cards, wrist raise).

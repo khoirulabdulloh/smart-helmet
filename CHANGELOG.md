@@ -6,7 +6,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 ### Added
 - Helmet serial command **`diag`**: GPS data flow (characters, valid sentences, fix), one forced DHT11 read, raw ADC on the battery and MQ-2 pins, I2C bus scan. Runs inside the sensor task.
-- Simulator (`server/tools/simulate.js`) and `package.json` description translated to English.
+- Simulator, end-to-end test and `package.json` description translated to English; E2E re-run: 20/20 passed.
 - `server/README.md`: install, config, ports, MQTT topics, phone certificate setup, tools, security notes.
 
 ### Changed
@@ -33,7 +33,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ### Planned
 - Test the watch app with the helmet sensors wired: vitals on the wrist, SOS, fall flow ("I'M OK"), alarm cards, wrist-raise and alarm wake.
 - Retire the standalone Arduino watch firmware (`firmware/wrist/`).
-- Server README; English text for the simulator and the end-to-end test; re-run the server tests.
+- Optional: delete `firmware/wrist/`; rate-limit the watch's ESP-NOW sends while it has no Wi-Fi.
 
 ## [0.4.0] — 2026-11-16
 
