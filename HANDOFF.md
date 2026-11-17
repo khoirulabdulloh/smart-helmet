@@ -65,8 +65,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 
 ## 5. Next steps (in order)
 
-1. **Firmware-only work while hardware testing is paused:**
-   - Write `server/README.md`: install, `config.json`, ports (MQTT 1883, HTTPS 8443, cert page 8090, localhost preview 8091), certificate install on phones, simulator, security notes (`data/` holds the CA key and VAPID keys).
+1. **Optional cleanup:**
    - Optional: delete `firmware/wrist/`; rate-limit the watch's ESP-NOW sends while it has no Wi-Fi to quiet the log.
 2. **When the user says the sensors are wired:** run the hardware tests in [firmware/helmet/README.md](firmware/helmet/README.md) and the "Not tested yet" list in [firmware/wrist-app/README.md](firmware/wrist-app/README.md) (gas `cal` first, fall thresholds, SOS, "I'M OK", alarm cards, wrist raise).
 3. For real use: a dedicated 2.4 GHz router with a **fixed server IP**, change all default passwords and the ESP-NOW keys (PMK/LMK in both firmwares).
