@@ -11,7 +11,11 @@
 param(
     [string]$WaveshareRoot = "C:\Espressif\work\amoled18\firmware\brookesia",
     [string]$BuildDir = "C:\Espressif\work\build-v2",
-    [switch]$Build
+    [switch]$Build,
+    # Factory apps removed from the launcher (kept: Settings, Clock, Safety Helmet).
+    # Pass -RemoveApps @() to keep every factory app.
+    [string[]]$RemoveApps = @("Calculator", "Draw", "Gravitysphere", "SpecAnalyzer", "Music",
+                              "Gallery", "Video", "Recorder", "Xiaozhi")
 )
 $ErrorActionPreference = "Stop"
 
@@ -80,6 +84,27 @@ if ($c -notmatch "SafetyHelmet") {
     Write-Host "v2/main/CMakeLists.txt patched"
 } else {
     Write-Host "CMakeLists.txt already patched"
+}
+
+# 5) Remove the unwanted factory apps from the launcher (only their install calls are
+#    removed; the components stay in the build, unreferenced code is dropped by the linker).
+if ($RemoveApps.Count -gt 0) {
+    $src = Get-Content $mainCpp -Raw
+    $removed = @()
+    foreach ($name in $RemoveApps) {
+        $pat = '\s*ESP_UTILS_CHECK_FALSE_EXIT\(\s*install_app\(phone, apps::\w+::requestInstance\([^)]*\), "' +
+               [regex]::Escape($name) + '"\),\s*"Install ' + [regex]::Escape($name) + ' failed"\s*\);'
+        if ($src -match $pat) {
+            $src = [regex]::Replace($src, $pat, "`n        // SSH-SLIM: $name removed from the launcher", 1)
+            $removed += $name
+        }
+    }
+    if ($removed.Count -gt 0) {
+        [System.IO.File]::WriteAllText($mainCpp, $src, (New-Object System.Text.UTF8Encoding $false))
+        Write-Host ("Removed from the launcher: " + ($removed -join ", "))
+    } else {
+        Write-Host "Factory apps already removed (or not found)"
+    }
 }
 
 if ($Build) {

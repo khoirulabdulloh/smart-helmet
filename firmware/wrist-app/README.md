@@ -1,6 +1,6 @@
 # Watch App — Safety Helmet (ESP-IDF, inside the factory launcher)
 
-The Smart Safety Helmet app for the **Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2)**. It is added to Waveshare's factory **ESP-Brookesia** firmware, so the watch keeps its launcher and every factory app (Clock, Music, Settings, Xiaozhi, …).
+The Smart Safety Helmet app for the **Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2)**. It is added to Waveshare's factory **ESP-Brookesia** firmware, so the watch keeps its launcher. By default `tools/sync-wrist-app.ps1` removes 9 factory apps and keeps only **Clock** and **Settings** next to Safety Helmet; pass `-RemoveApps @()` to keep every factory app.
 
 Spec: [docs/01-system-specification.md](../../docs/01-system-specification.md) · Wiring: [docs/02-wiring.md](../../docs/02-wiring.md)
 

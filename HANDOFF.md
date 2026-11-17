@@ -25,7 +25,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Server | **Local** PC in the Control Room, one Node.js process with a **built-in MQTT broker (Aedes)** |
 | Phone app | **Web app (PWA)** over **HTTPS with a local CA** + **Web Push** |
 | Helmet actuators | Buzzer (plus onboard RGB status LED) |
-| Watch firmware | **Keep the factory firmware** (Waveshare ESP-Brookesia "Phone" launcher); Safety Helmet is **an app inside it**, built with **ESP-IDF 5.5.5**. Do **not** flash the standalone Arduino watch sketch (`firmware/wrist/`) |
+| Watch firmware | **Keep the factory firmware** (Waveshare ESP-Brookesia "Phone" launcher); Safety Helmet is **an app inside it**; since 2026-11-17 only **Clock, Settings and Safety Helmet** stay in the launcher (the sync script removes the other 9 factory apps, `-RemoveApps @()` keeps them), built with **ESP-IDF 5.5.5**. Do **not** flash the standalone Arduino watch sketch (`firmware/wrist/`) |
 | Watch screen | Sleeps after 30 s (screen only); wakes on tap, BOOT/PWR short press (toggle), wrist raise, or any alarm/question |
 | Flashing | **Ask the user before flashing a device**, unless they just asked for it |
 | Hardware testing | **Resumed for wired parts** (2026-11-16): DHT11, GPS, buzzer, battery level all work. 2026-11-17: MPU6050 detected, MQ-2 wired and calibrated (gas response not verified) |

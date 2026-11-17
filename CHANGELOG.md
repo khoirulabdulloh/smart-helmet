@@ -31,6 +31,9 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - A smoke test gave no clear response (GPIO1 stayed 59–70 mV); gas response was **not verified** and the test was closed by the user's decision.
 - DHT11 OK (31.3 °C, 53 %); it can fail on the first read after boot and now and then in `diag` (3 of 16 reads).
 
+### Changed (watch, 2026-11-17)
+- Launcher slimmed down: `sync-wrist-app.ps1` removes Calculator, Draw, Gravitysphere, SpecAnalyzer, Music, Gallery, Video, Recorder and Xiaozhi (kept: Clock, Settings, Safety Helmet). Boot is faster (ready after 1.8 s instead of 4.1 s). Built with ESP-IDF 5.5.5 installed in `C:spressif` on this laptop and flashed to COM13 (app partition only). Reason: the screen would not wake reliably; whether the apps were the cause is unproven.
+
 ### Planned
 - Test the watch app with the helmet sensors wired: vitals on the wrist, SOS, fall flow ("I'M OK"), alarm cards, wrist-raise and alarm wake.
 - Retire the standalone Arduino watch firmware (`firmware/wrist/`).
