@@ -1,11 +1,11 @@
 // =============================================================================
-//  Simulator helm: meniru firmware helm (telemetri MQTT, alarm, respon perintah)
-//  supaya server & web app bisa diuji tanpa hardware.
+//  Helmet simulator: imitates the helmet firmware (MQTT telemetry, alarms, command replies)
+//  so the server and web apps can be tested without hardware.
 //
-//  npm run simulate                       -> helm H001, mode interaktif (keyboard)
-//  npm run simulate -- --id H002          -> helm lain
-//  npm run simulate -- --scenario         -> skenario otomatis untuk pengujian
-//  Opsi: --host 127.0.0.1 --port 1883 --password <mqttPassword dari config.json>
+//  npm run simulate                       -> helmet H001, interactive mode (keyboard)
+//  npm run simulate -- --id H002          -> another helmet
+//  npm run simulate -- --scenario         -> automatic scenario for testing
+//  Opsi: --host 127.0.0.1 --port 1883 --password <mqttPassword from config.json>
 // =============================================================================
 import mqtt from 'mqtt'
 import { readFileSync, existsSync } from 'node:fs'
@@ -34,7 +34,7 @@ const SEV = {
   BATTERY_LOW: 'low', BATTERY_CRITICAL: 'medium'
 }
 
-// Lokasi awal: sekitar Abu Dhabi, sedikit acak per helm
+// Start location: around Abu Dhabi, slightly different per helmet
 const base = { lat: 24.4539 + (ID.charCodeAt(3) % 5) * 0.0004, lon: 54.3773 + (ID.charCodeAt(3) % 3) * 0.0005 }
 const s = { temp: 32, hum: 55, gasRatio: 0.95, bpm: 82, spo2: 97, bat: 86, batW: 71, lat: base.lat, lon: base.lon }
 const active = new Map()
@@ -52,7 +52,7 @@ function gasLevel () {
 }
 
 function telemetry () {
-  // Variasi kecil agar grafik/angka terlihat hidup
+  // Small variations so the charts and numbers look alive
   s.temp += (Math.random() - 0.5) * 0.2
   s.bpm = Math.round(Math.min(Math.max(s.bpm + (Math.random() - 0.5) * 4, 55), 150))
   s.lat += (Math.random() - 0.5) * 0.00004
@@ -90,7 +90,7 @@ function startFall () {
 }
 
 client.on('connect', () => {
-  log(`terhubung ke ${HOST}:${PORT}`)
+  log(`connected to ${HOST}:${PORT}`)
   client.publish(`${T}/status`, 'online', { qos: 1, retain: true })
   client.subscribe(`${T}/cmd`, { qos: 1 })
   telemetry()
@@ -99,9 +99,9 @@ client.on('error', e => log('error:', e.message))
 
 client.on('message', (topic, payload) => {
   const cmd = JSON.parse(payload.toString())
-  log('perintah diterima:', JSON.stringify(cmd))
+  log('command received:', JSON.stringify(cmd))
   if (cmd.cmd === 'ack') {
-    // Sama seperti firmware: alarm latched ditutup, buzzer berhenti
+    // Same as the firmware: latched alarms are closed, the buzzer stops
     for (const [code] of active) if (LATCHED.has(code)) alarm(code, 'cleared')
     if (SCENARIO) scenarioAcked()
   }
@@ -109,16 +109,16 @@ client.on('message', (topic, payload) => {
 
 setInterval(telemetry, SCENARIO ? 1000 : 5000)
 
-// ------------------------------------------------------- Mode interaktif ----
+// ------------------------------------------------------- Interactive mode ----
 if (!SCENARIO) {
   console.log(`
-Simulator helm ${ID}. Tekan tombol:
-  f = jatuh (pending 15 dtk, lalu aktif)   o = "Saya OK" (batalkan jatuh)
-  s = SOS                                   i = benturan keras
-  g = gas waspada   G = gas bahaya          n = gas normal
-  h = heat stress   b = detak jantung tinggi   x = SpO2 rendah   v = vital normal
-  l = baterai helm lemah                    c = hapus semua alarm kondisi
-  q = keluar
+Helmet simulator ${ID}. Press a key:
+  f = fall (pending 15 s, then active)      o = "I'm OK" (cancel the fall)
+  s = SOS                                   i = hard impact
+  g = gas warning   G = gas danger          n = gas normal
+  h = heat stress   b = high heart rate     x = low SpO2   v = vitals normal
+  l = helmet battery low                   c = clear all condition alarms
+  q = quit
 `)
   readline.emitKeypressEvents(process.stdin)
   if (process.stdin.isTTY) process.stdin.setRawMode(true)
@@ -143,25 +143,25 @@ Simulator helm ${ID}. Tekan tombol:
   })
 }
 
-// ------------------------------------------------------ Skenario otomatis ---
+// ------------------------------------------------------ Automatic scenario ---
 let scenarioAcked = () => {}
 if (SCENARIO) {
   const wait = ms => new Promise(r => setTimeout(r, ms))
   ;(async () => {
     await new Promise(r => client.once('connect', r))
     await wait(1500)
-    log('SKENARIO 1: gas waspada lalu normal')
+    log('SCENARIO 1: gas warning, then back to normal')
     s.gasRatio = 0.35; alarm('GAS_WARNING', 'active', 0.35)
     await wait(2000)
     s.gasRatio = 0.95; alarm('GAS_WARNING', 'cleared')
     await wait(1000)
-    log('SKENARIO 2: jatuh -> pending -> aktif, menunggu acknowledge dari Control Room (maks 60 dtk)')
+    log('SCENARIO 2: fall -> pending -> active, waiting for an acknowledge from the Control Room (max 60 s)')
     startFall()
     const acked = await Promise.race([
       new Promise(r => { scenarioAcked = () => r(true) }),
       wait(60000).then(() => false)
     ])
-    log(acked ? 'HASIL: acknowledge diterima, alarm jatuh ditutup' : 'HASIL: tidak ada acknowledge dalam 60 dtk')
+    log(acked ? 'RESULT: acknowledge received, fall alarm closed' : 'RESULT: no acknowledge within 60 s')
     await wait(1500)
     client.end(false, () => process.exit(acked ? 0 : 1))
   })()

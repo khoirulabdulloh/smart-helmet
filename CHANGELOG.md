@@ -7,6 +7,7 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ### Added
 - Helmet serial command **`diag`**: GPS data flow (characters, valid sentences, fix), one forced DHT11 read, raw ADC on the battery and MQ-2 pins, I2C bus scan. Runs inside the sensor task.
 
+- Simulator (`server/tools/simulate.js`) and `package.json` description translated to English.
 - `server/README.md`: install, config, ports, MQTT topics, phone certificate setup, tools, security notes.
 
 ### Changed

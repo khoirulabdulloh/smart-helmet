@@ -2,7 +2,7 @@
   "name": "smart-safety-helmet-server",
   "version": "0.1.0",
   "private": true,
-  "description": "Server lokal Control Room: broker MQTT, penyimpanan log, dashboard web & web app pekerja",
+  "description": "Local Control Room server: MQTT broker, log storage, web dashboard and worker web app",
   "type": "module",
   "main": "src/index.js",
   "engines": {
