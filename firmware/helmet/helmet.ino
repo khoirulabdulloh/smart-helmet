@@ -20,6 +20,7 @@
 #include "mqtt_link.h"
 #include "wifi_manager.h"
 #include <ArduinoJson.h>
+#include <WiFi.h>
 
 HelmetState       g_state;
 SemaphoreHandle_t g_stateMutex = nullptr;
@@ -65,7 +66,7 @@ static void ledUpdate(uint32_t now) {
 
 // -------------------------------------------------------- Serial commands -
 //  info | cal (gas calibration) | ack | sos (test SOS) | buzz | buzzstop | status (JSON) | hold/release (GPIO10 HIGH for measuring) | diag | mpu (30 s |a| monitor)
-//  wifi (show Wi-Fi settings) | server <ip>[:port] (set the Control Room server) | wifiset {json} (Wi-Fi + server) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
+//  wifi (show Wi-Fi settings) | server <ip>[:port] (set the Control Room server) | wifiscan (JSON list of networks) | wifiset {json} (Wi-Fi + server) | setup (open setup hotspot) | wifireset (forget Wi-Fi)
 static void printInfo() {
   HelmetState s;
   { StateLock lock; s = g_state; }
@@ -108,6 +109,24 @@ static void printStatusJson() {
   Serial.println();
 }
 
+// Scan for 2.4 GHz networks; one line of JSON for the dashboard's USB setup page.
+static void printWifiScan() {
+  const int n = WiFi.scanNetworks(false, false);
+  JsonDocument d;
+  JsonArray list = d["scan"].to<JsonArray>();
+  for (int i = 0; i < n && list.size() < 20; i++) {
+    if (WiFi.channel(i) > 14) continue;                    // the helmet only uses 2.4 GHz
+    String ssid = WiFi.SSID(i);
+    if (!ssid.length()) continue;
+    JsonObject o = list.add<JsonObject>();
+    o["ssid"] = ssid; o["rssi"] = WiFi.RSSI(i); o["ch"] = WiFi.channel(i);
+    o["open"] = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
+  }
+  WiFi.scanDelete();
+  serializeJson(d, Serial);
+  Serial.println();
+}
+
 static void handleSerial() {
   static String line;
   while (Serial.available()) {
@@ -120,6 +139,7 @@ static void handleSerial() {
     else if (line == "sos") { StateLock l; g_state.sosRequest = true; }
     else if (line == "buzz") { StateLock l; g_state.buzzRequestSec = 3; }
     else if (line == "status") printStatusJson();
+    else if (line == "wifiscan") printWifiScan();
     else if (line == "buzzstop") { { StateLock l; g_state.buzzStopRequest = true; } buzzerHold(false); Serial.println("[BUZZER] stopped"); }
     else if (line.startsWith("wifiset ")) {         // wifiset {"ssid":"..","pass":"..","host":"..","port":1883}
       JsonDocument d;
@@ -140,7 +160,7 @@ static void handleSerial() {
     else if (line == "wifi") wifiManagerPrint();
     else if (line == "setup") wifiManagerEnterSetup();
     else if (line == "wifireset") wifiManagerForget();
-    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | hold | release | wifi | wifiset | server | setup | wifireset");
+    else if (line.length()) Serial.println("Commands: info | diag | mpu | cal | ack | sos | buzz | buzzstop | status | hold | release | wifi | wifiscan | wifiset | server | setup | wifireset");
     line = "";
   }
 }

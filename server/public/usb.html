@@ -49,6 +49,12 @@
 
     <section class="card">
       <h2>2. Wi-Fi and server</h2>
+      <label for="pick">Choose a network</label>
+      <select id="pick"><option value="">- pick a network, or type the name below -</option></select>
+      <div class="row">
+        <button class="btn" id="btn-scan" disabled>Scan with the device</button>
+        <button class="btn" id="btn-pc">Refresh networks of this PC</button>
+      </div>
       <label for="ssid">Wi-Fi name (2.4 GHz)</label>
       <input id="ssid" autocomplete="off" maxlength="32">
       <label for="pass">Wi-Fi password</label>
@@ -63,6 +69,7 @@
         <button class="btn" id="btn-forget" disabled>Forget Wi-Fi</button>
       </div>
       <p class="note" id="kind-note"></p>
+      <p class="note">The list shows only network names. The password is never read from the PC: type it here.</p>
     </section>
 
     <section class="card">

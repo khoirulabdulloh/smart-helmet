@@ -4,7 +4,7 @@
 //  of the watch can be read or triggered from a terminal or the dashboard's USB page.
 //
 //  Commands (one per line):
-//    help | info | status (one-line JSON) | wifi | wifiset {"ssid":"..","pass":".."}
+//    help | info | status (one-line JSON) | wifi | wifiscan | wifiset {"ssid":"..","pass":".."}
 //    wififorget | sos | soscancel | ack <alarm code> | wake | reboot
 // =============================================================================
 #include <cstdarg>
@@ -40,6 +40,51 @@ void out(const char *fmt, ...)
         n = sizeof(buf) - 1;
     }
     usb_serial_jtag_write_bytes(buf, n, pdMS_TO_TICKS(100));
+}
+
+// Long strings do not fit the 512-byte buffer of out(): write them in pieces
+void outRaw(const char *text)
+{
+    const size_t len = strlen(text);
+    for (size_t i = 0; i < len; i += 200) {
+        usb_serial_jtag_write_bytes(text + i, (len - i) < 200 ? (len - i) : 200, pdMS_TO_TICKS(200));
+    }
+}
+
+void wifiScan()
+{
+    turnRadioOn();
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    wifi_scan_config_t scan = {};
+    scan.show_hidden = false;
+    esp_err_t r = esp_wifi_scan_start(&scan, true);        // blocks about 2-3 s
+    if (r != ESP_OK) {
+        out("[WIFI] scan failed: %s\r\n", esp_err_to_name(r));
+        return;
+    }
+    uint16_t n = 20;
+    static wifi_ap_record_t recs[20];
+    esp_wifi_scan_get_ap_records(&n, recs);
+    cJSON *root = cJSON_CreateObject();
+    cJSON *list = cJSON_AddArrayToObject(root, "scan");
+    for (int i = 0; i < n; i++) {
+        if (!recs[i].ssid[0]) {
+            continue;
+        }
+        cJSON *o = cJSON_CreateObject();
+        cJSON_AddStringToObject(o, "ssid", (const char *)recs[i].ssid);
+        cJSON_AddNumberToObject(o, "rssi", recs[i].rssi);
+        cJSON_AddNumberToObject(o, "ch", recs[i].primary);
+        cJSON_AddBoolToObject(o, "open", recs[i].authmode == WIFI_AUTH_OPEN);
+        cJSON_AddItemToArray(list, o);
+    }
+    char *text = cJSON_PrintUnformatted(root);
+    if (text) {
+        outRaw(text);
+        out("\r\n");
+        cJSON_free(text);
+    }
+    cJSON_Delete(root);
 }
 
 void printStatusJson()
@@ -161,13 +206,15 @@ void handleLine(char *line)
         return;
     }
     if (strcmp(line, "help") == 0) {
-        out("Commands: help | info | status | wifi | wifiset {json} | wififorget | sos | soscancel | ack <code> | wake | reboot\r\n");
+        out("Commands: help | info | status | wifi | wifiscan | wifiset {json} | wififorget | sos | soscancel | ack <code> | wake | reboot\r\n");
     } else if (strcmp(line, "info") == 0) {
         printInfo();
     } else if (strcmp(line, "status") == 0) {
         printStatusJson();
     } else if (strcmp(line, "wifi") == 0) {
         showWifi();
+    } else if (strcmp(line, "wifiscan") == 0) {
+        wifiScan();
     } else if (strncmp(line, "wifiset ", 8) == 0) {
         wifiSet(line + 8);
     } else if (strcmp(line, "wififorget") == 0) {

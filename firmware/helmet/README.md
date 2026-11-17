@@ -95,6 +95,7 @@ Serial commands: `wifi` shows the settings, `setup` opens the setup hotspot, `wi
 | `mpu` | 30 s monitor of the acceleration and the fall-detector phase |
 | `diag` | GPS, DHT11, raw ADC and I2C diagnostics |
 | `hold` / `release` | keep GPIO10 HIGH for measuring the buzzer circuit (max 10 min) |
+| `wifiscan` | scan 2.4 GHz networks, one line of JSON (`{"scan":[{"ssid","rssi","ch","open"}]}`) |
 | `server <ip>[:port]` | save the Control Room server address |
 | `wifiset {"ssid":"..","pass":"..","host":"..","port":1883}` | save Wi-Fi and server (used by the dashboard's USB setup page) |
 | `wifi` | show saved Wi-Fi, server and mode |

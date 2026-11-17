@@ -117,6 +117,7 @@ The watch answers commands on its USB port (native USB, 115200 baud is not neede
 | `info` | readable summary: battery, Wi-Fi, link, vitals, helmet data |
 | `status` | the same data as one line of JSON |
 | `wifi` | show the Wi-Fi state |
+| `wifiscan` | scan for networks, one line of JSON like the helmet's |
 | `wifiset {"ssid":"..","pass":".."}` | switch the Wi-Fi radio on and join this network (kept in flash) |
 | `wififorget` | erase the saved Wi-Fi |
 | `sos` / `soscancel` | send or cancel an SOS as if the button was held |

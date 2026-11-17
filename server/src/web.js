@@ -5,6 +5,7 @@ import { readFile, stat } from 'node:fs/promises'
 import { join, normalize, extname } from 'node:path'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { networkInterfaces } from 'node:os'
+import { execFile } from 'node:child_process'
 import { WebSocketServer } from 'ws'
 import { config, ROOT } from './config.js'
 import { hub } from './hub.js'
@@ -32,6 +33,21 @@ function send (res, status, body, headers = {}) {
     ...headers
   })
   res.end(isObj ? JSON.stringify(body) : body)
+}
+
+// Wi-Fi names on this PC (Windows `netsh`): the network it is connected to and the saved ones.
+// Only names are read, never passwords.
+function runNetsh (args) {
+  return new Promise((resolve) => {
+    execFile('netsh', args, { windowsHide: true, timeout: 5000 }, (err, stdout) => resolve(err ? '' : String(stdout)))
+  })
+}
+async function pcWifiNames () {
+  if (process.platform !== 'win32') return { current: [], saved: [] }
+  const [ifaces, profiles] = await Promise.all([runNetsh(['wlan', 'show', 'interfaces']), runNetsh(['wlan', 'show', 'profiles'])])
+  const current = [...ifaces.matchAll(/^\s*SSID\s*:\s*(.+?)\s*$/gm)].map((m) => m[1])
+  const saved = [...profiles.matchAll(/^\s*All User Profile\s*:\s*(.+?)\s*$/gm)].map((m) => m[1])
+  return { current: [...new Set(current)], saved: [...new Set(saved)] }
 }
 
 async function readJson (req) {
@@ -151,6 +167,11 @@ async function handleApi (req, res, url, ctx) {
       for (const a of list || []) if (a.family === 'IPv4' && !a.internal) addresses.push(a.address)
     }
     return send(res, 200, { addresses, mqttPort: config.mqttPort })
+  }
+
+  if (path === '/api/pc-wifi' && method === 'GET') {              // Wi-Fi names known to this PC (names only)
+    if (!isControl) return send(res, 403, { error: 'Control Room only' })
+    return send(res, 200, await pcWifiNames())
   }
 
   if (path === '/api/alarms' && method === 'GET') {

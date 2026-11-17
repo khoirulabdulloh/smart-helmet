@@ -26,7 +26,7 @@ function log (text) {
 function setConnected (on, text) {
   $('conn-dot').className = on ? 'dot ok' : 'dot'
   $('conn-text').textContent = text
-  for (const id of ['btn-save', 'btn-show', 'btn-forget', 'btn-send', 'cmd']) $(id).disabled = !on
+  for (const id of ['btn-save', 'btn-show', 'btn-forget', 'btn-send', 'btn-scan', 'cmd']) $(id).disabled = !on
   $('btn-connect').disabled = on
   $('btn-disconnect').disabled = !on
   $('kind').disabled = on
@@ -38,7 +38,60 @@ async function send (line) {
   await writer.write(new TextEncoder().encode(line + '\n'))
 }
 
+// ---------------------------------------------------------- Networks --
+let scanNames = [] // seen by the device
+let pcCurrent = [] // the PC is connected to
+let pcSaved = [] // saved on the PC
+
+function esc (t) {
+  return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+}
+
+function renderPick () {
+  const opts = ['<option value="">- pick a network, or type the name below -</option>']
+  const group = (title, items) => {
+    if (!items.length) return
+    opts.push('<optgroup label="' + esc(title) + '">' +
+      items.map((n) => '<option value="' + esc(n.value) + '">' + esc(n.label) + '</option>').join('') + '</optgroup>')
+  }
+  group('Seen by the device (scan)', scanNames.map((n) => ({
+    value: n.ssid,
+    label: n.ssid + '  (' + n.rssi + ' dBm' + (n.open ? ', open' : '') + ')'
+  })))
+  group('This PC is connected to', pcCurrent.map((n) => ({ value: n, label: n })))
+  group('Saved on this PC', pcSaved.filter((n) => !pcCurrent.includes(n)).map((n) => ({ value: n, label: n })))
+  $('pick').innerHTML = opts.join('')
+}
+$('pick').addEventListener('change', () => { if ($('pick').value) $('ssid').value = $('pick').value })
+
+function handleScanLine (line) {
+  if (!line.startsWith('{"scan"')) return
+  try {
+    const seen = new Map()
+    for (const n of JSON.parse(line).scan) {
+      if (!seen.has(n.ssid) || seen.get(n.ssid).rssi < n.rssi) seen.set(n.ssid, n)
+    }
+    scanNames = [...seen.values()].sort((a, b) => b.rssi - a.rssi)
+    renderPick()
+    log('\n[' + scanNames.length + ' networks found: see the list in "Choose a network"]\n')
+  } catch { /* partial line */ }
+}
+
+async function loadPcNetworks () {
+  try {
+    const r = await api('/api/pc-wifi')
+    pcCurrent = r.current || []
+    pcSaved = r.saved || []
+    renderPick()
+  } catch { /* not a Windows server, or no Wi-Fi adapter */ }
+}
+$('btn-pc').addEventListener('click', loadPcNetworks)
+$('btn-scan').addEventListener('click', () => { log('(scanning, about 5 seconds)\n'); send('wifiscan') })
+loadPcNetworks()
+
+// ------------------------------------------------------------ Serial --
 async function readLoop () {
+  let pending = ''
   const decoder = new TextDecoder()
   try {
     while (port && port.readable) {
@@ -47,7 +100,14 @@ async function readLoop () {
         for (;;) {
           const { value, done } = await reader.read()
           if (done) break
-          if (value) log(decoder.decode(value, { stream: true }))
+          if (value) {
+            const text = decoder.decode(value, { stream: true })
+            log(text)
+            pending += text
+            const lines = pending.split(/\r?\n/)
+            pending = lines.pop()
+            lines.forEach((l) => handleScanLine(l.trim()))
+          }
         }
       } finally { reader.releaseLock() }
     }
@@ -86,7 +146,7 @@ $('btn-save').addEventListener('click', async () => {
   await send('wifiset ' + JSON.stringify(cfg))
 })
 $('btn-show').addEventListener('click', () => send('wifi'))
-$('btn-forget').addEventListener('click', () => { if (confirm('Erase the Wi-Fi saved on the device?')) send('wifireset') })
+$('btn-forget').addEventListener('click', () => { if (confirm('Erase the Wi-Fi saved on the device?')) send($('kind').value === 'watch' ? 'wififorget' : 'wifireset') })
 $('btn-send').addEventListener('click', () => { const c = $('cmd').value.trim(); if (c) { send(c); $('cmd').value = '' } })
 $('cmd').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btn-send').click() })
 $('btn-clear').addEventListener('click', () => { $('log').value = '' })
