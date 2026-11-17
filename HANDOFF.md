@@ -28,6 +28,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Watch firmware | **Keep the factory firmware** (Waveshare ESP-Brookesia "Phone" launcher); Safety Helmet is **an app inside it**; since 2026-11-17 only **Clock, Settings and Safety Helmet** stay in the launcher (the sync script removes the other 9 factory apps, `-RemoveApps @()` keeps them), built with **ESP-IDF 5.5.5**. Do **not** flash the standalone Arduino watch sketch (`firmware/wrist/`) |
 | Watch screen | Sleeps after 30 s (screen only); wakes on tap, BOOT/PWR short press (toggle), wrist raise, or any alarm/question |
 | Flashing | **Ask the user before flashing a device**, unless they just asked for it |
+| BPM / SpO2 accuracy | **Not required** (decided 2026-11-17): the MAX30102 readings stay as they are (noisy, unverified). Do not offer to tune `ssh_vitals.cpp`; the HR/SpO2 alarms must not be relied on |
 | Hardware testing | **Resumed for wired parts** (2026-11-16): DHT11, GPS, buzzer, battery level all work. 2026-11-17: MPU6050 detected, MQ-2 wired and calibrated (gas response not verified) |
 
 ## 3. Hardware facts
@@ -67,7 +68,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 
 1. **Optional cleanup:**
    - Optional: delete `firmware/wrist/`; rate-limit the watch's ESP-NOW sends while it has no Wi-Fi to quiet the log.
-2. **When the user says the sensors are wired:** run the hardware tests in [firmware/helmet/README.md](firmware/helmet/README.md) and the "Not tested yet" list in [firmware/wrist-app/README.md](firmware/wrist-app/README.md) (gas `cal` first, fall thresholds, SOS, "I'M OK", alarm cards, wrist raise).
+2. **Hardware tests are done** (2026-11-17): helmet sensors, IMPACT, FALL, gas, heat, buzzer, SOS and cancel, alarm cards, watch wake (tap, BOOT, PWR, wrist raise), ACKed alerts. Left out on purpose: BPM/SpO2 accuracy and the HR/SpO2 alarm cards.
 3. For real use: a dedicated 2.4 GHz router with a **fixed server IP**, change all default passwords and the ESP-NOW keys (PMK/LMK in both firmwares).
 4. Optional: push this repository to GitHub so another PC can `git clone` it instead of relying on OneDrive.
 
