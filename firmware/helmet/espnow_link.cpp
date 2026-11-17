@@ -17,6 +17,14 @@ static QueueHandle_t s_rxQueue = nullptr;
 static bool     s_ready = false;
 static uint16_t s_txSeq = 0;
 static uint32_t s_nextStatus = 0;
+
+// Alerts are sent once, and an ESP-NOW frame can be lost (Wi-Fi/MQTT traffic on the same radio), so the
+// watch ACKs every alert and the helmet repeats it (same seq) until the ACK arrives. One slot per alarm
+// code: a newer event for the same code replaces the older one (e.g. CLEARED replaces ACTIVE).
+#define ALERT_RETRY_MS   400
+#define ALERT_MAX_TRIES  50      // ~20 s
+struct PendingAlert { bool used; AlertPkt pkt; uint8_t tries; uint32_t next; };
+static PendingAlert s_pend[ALARM_COUNT];
 static uint16_t s_lastSosSeq = 0xFFFF;
 static uint16_t s_lastSosCancelSeq = 0xFFFF;
 static uint16_t s_lastCancelSeq = 0xFFFF;
@@ -153,6 +161,16 @@ static void handlePacket(const RxItem &it, uint32_t now) {
       }
       break;
 
+    case PKT_ACK:
+      if (it.len >= sizeof(AckPkt)) {
+        const AckPkt *a = (const AckPkt *)it.data;
+        if (a->acked_type == PKT_ALERT) {
+          for (int c = 0; c < ALARM_COUNT; c++)
+            if (s_pend[c].used && s_pend[c].pkt.h.seq == a->acked_seq) s_pend[c].used = false;
+        }
+      }
+      break;
+
     case PKT_SOS:
       sendAck(h->seq, h->type);
       if (h->seq != s_lastSosSeq) {          // the wrist repeats SOS until it gets an ACK
@@ -223,6 +241,15 @@ void espnowProcess(uint32_t now) {
     }
   }
 
+  for (int c = 0; c < ALARM_COUNT; c++) {          // repeat alerts the watch has not ACKed yet
+    PendingAlert &pa = s_pend[c];
+    if (!pa.used || now < pa.next) continue;
+    if (pa.tries >= ALERT_MAX_TRIES) { pa.used = false; continue; }
+    pa.tries++;
+    pa.next = now + ALERT_RETRY_MS;
+    sendToWrist(&pa.pkt, sizeof(pa.pkt));
+  }
+
   if (link && now >= s_nextStatus) {
     s_nextStatus = now + WRIST_STATUS_INTERVAL_MS;
     sendStatus();
@@ -238,4 +265,10 @@ void espnowSendAlert(const AlarmEvent &e) {
   p.countdown = e.countdown;
   p.value_x10 = (int16_t)constrain(lroundf(e.value * 10), INT16_MIN, INT16_MAX);
   sendToWrist(&p, sizeof(p));
+  if (e.code < ALARM_COUNT) {                       // repeat until the watch ACKs
+    s_pend[e.code].used = true;
+    s_pend[e.code].pkt = p;
+    s_pend[e.code].tries = 1;
+    s_pend[e.code].next = millis() + ALERT_RETRY_MS;
+  }
 }

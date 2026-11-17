@@ -16,6 +16,8 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - **Cancel SOS from the watch**: after an SOS is sent the button becomes "CANCEL SOS (hold 3 s)". New packet `PKT_SOS_CANCEL` (0x07, header only, repeated every 300 ms for up to 5 s until the helmet ACKs). The helmet clears the SOS alarm (buzzer stops, Control Room gets the cleared event). If the helmet does not answer, the SOS stays active.
 - `sync-wrist-app.ps1 -Flash [-Port COM13]`: build, flash the app partition, then reset the watch a second time via RTS and wait for "firmware is ready". The watch has no reset button and its screen stays stuck after a flash until it is reset again. Run it from a normal PowerShell window.
 
+- **Reliable alerts helmet -> watch**: the watch ACKs every `PKT_ALERT` and the helmet repeats it (same seq, every 400 ms, up to ~20 s, one slot per alarm code) until the ACK arrives; the watch drops repeats of an alert it already handled. Before, one lost ESP-NOW frame meant the card did not appear until another event.
+
 ### Changed
 - Helmet pins changed to match the built helmet: **DHT11 → GPIO4**, **GPS RX (ESP TX1) → GPIO23** (was swapped).
 - **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
@@ -33,6 +35,10 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 - SOS from the watch tested by the user (2026-11-17), reported working, and the new cancel-SOS button also reported working. No details logged.
 - `sync-wrist-app.ps1 -Flash` ran end to end: build OK, hash verified, second reset, "WATCH READY".
+
+### Tested on hardware (2026-11-17, gas and alert delivery)
+- MQ-2 gas response verified with an unlit butane lighter: AO rose from ~206 mV to 918 mV (ratio 0.135), `GAS_DANGER` raised and cleared as the gas dispersed; baseline returned to normal afterwards (no recalibration needed, R0 49.998).
+- After the alert retry change, IMPACT alarms appear on the watch immediately (user-reported).
 
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.

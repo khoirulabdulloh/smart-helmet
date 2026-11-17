@@ -224,7 +224,17 @@ void handlePacket(const RxItem &it, uint32_t now)
     case PKT_ALERT:
         if (it.len >= sizeof(AlertPkt)) {
             const AlertPkt *a = (const AlertPkt *)it.data;
-            if (a->code < ALARM_COUNT) {
+            sendAck(h->seq, PKT_ALERT);       // the helmet repeats the alert until it gets this
+            // A repeated alert (same seq and state, a few seconds apart) must not re-open a closed card
+            static uint16_t last_seq[ALARM_COUNT];
+            static uint8_t  last_state[ALARM_COUNT];
+            static uint32_t last_ms[ALARM_COUNT];
+            const bool dup = a->code < ALARM_COUNT && last_ms[a->code] != 0 && last_seq[a->code] == h->seq &&
+                             last_state[a->code] == a->state && (uint32_t)(nowMs() - last_ms[a->code]) < 25000;
+            if (a->code < ALARM_COUNT && !dup) {
+                last_seq[a->code] = h->seq;
+                last_state[a->code] = a->state;
+                last_ms[a->code] = nowMs();
                 s_snap.alarm_state[a->code] = a->state;
                 s_snap.alarm_value_x10[a->code] = a->value_x10;
                 if (a->code == ALARM_FALL_DETECTED) {
