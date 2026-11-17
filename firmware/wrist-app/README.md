@@ -63,7 +63,7 @@ ESP-IDF **5.5.5** and Waveshare's source must be set up as in [HANDOFF.md §6.3]
 .\firmware\wrist-app\tools\sync-wrist-app.ps1 -Flash   # build + flash (COM13) + a second reset
 ```
 
-Use `-Flash` from a normal PowerShell window. The watch has no reset button and its screen stays stuck after a flash until it is reset again, so the script resets it a second time through RTS and waits for "firmware is ready".
+Use `-Flash` from a normal PowerShell window. The watch has no reset button. The firmware resets the panel and touch chip itself at every boot (`ssh_panel.cpp`, through the TCA9554 expander: the BSP has no reset pin), so a reset from USB no longer leaves the screen frozen. The script still resets the watch a second time through RTS and waits for "firmware is ready".
 
 The script is safe to run repeatedly. It:
 1. copies `firmware/helmet/protocol.h` into the component,

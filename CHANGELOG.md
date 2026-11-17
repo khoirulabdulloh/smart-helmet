@@ -4,6 +4,10 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 ## [Unreleased]
 
+### Fixed
+- **Watch screen frozen after a reset from USB** (opening the serial port, a flash): the panel and touch reset pins are not wired to the ESP32 (the BSP uses `GPIO_NUM_NC`), so they kept their old state. `ssh_panel.cpp` now pulses the reset lines on the TCA9554 expander (pins 0..2) first thing in `app_main`. Verified: one USB reset and the screen is normal. The second reset in `sync-wrist-app.ps1 -Flash` is kept but no longer needed.
+- USB setup pairing wizard: waits for the device to boot (a watch reports address 00:00:00:00:00:00 and `paired:false` for the first seconds and lost commands), asks for `status` until it answers, sends `pair` up to 4 times and checks `paired:true`. Verified with real devices.
+
 ### Added
 - Helmet serial command **`mpu`**: 30 s monitor of the total acceleration (min/max per 250 ms, silent at rest) and the fall-detector phase, to see how close a movement comes to the thresholds.
 - Helmet serial commands **`hold`** / **`release`**: keep GPIO10 HIGH (max 10 min) to measure the buzzer circuit. Opening the serial port resets the helmet, so the monitor script keeps the port open.

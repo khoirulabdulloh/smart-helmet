@@ -78,6 +78,20 @@ if ($src -notmatch "SMART-SAFETY-HELMET") {
     Write-Host "main.cpp already patched"
 }
 
+# 3b) main.cpp: reset the panel and touch chip first thing in app_main (marker-guarded)
+$src = Get-Content $mainCpp -Raw
+if ($src -notmatch "SSH-PANEL-RESET") {
+    $nl = "`n"
+    $src = [regex]::Replace($src, '#include "ssh_service\.hpp"', '#include "ssh_service.hpp"' + $nl + '#include "ssh_panel.hpp"', 1)
+    $startPattern = '(extern "C" void app_main\(void\)\s*\{\s*\r?\n)'
+    if ($src -notmatch $startPattern) { throw "main.cpp layout changed: app_main not found" }
+    $src = [regex]::Replace($src, $startPattern, { param($m) $m.Groups[1].Value +
+        '    // SSH-PANEL-RESET: clean panel and touch chip on every boot (see ssh_panel.cpp)' + $nl +
+        '    ssh::panelHardwareReset();' + $nl + $nl }, 1)
+    [System.IO.File]::WriteAllText($mainCpp, $src, (New-Object System.Text.UTF8Encoding $false))
+    Write-Host "main.cpp: panel reset added"
+}
+
 # 4) v2/main/CMakeLists.txt: depend on the component
 $cm = Join-Path $WaveshareRoot "v2\main\CMakeLists.txt"
 $c = Get-Content $cm -Raw
