@@ -18,7 +18,7 @@ For **1 set** (1 helmet + 1 wrist device).
 | 10 | Diode | 1N4148 | 1 | Installed |
 | 11 | Resistor 1 kΩ | transistor base | 1 | Installed |
 | 12 | Resistor 10 kΩ | MQ-2 voltage divider (R1) | 1 | Needed |
-| 13 | Resistor 18 kΩ | MQ-2 voltage divider (R2) | 1 | Needed |
+| 13 | Resistors 15 kΩ + 3.3 kΩ | MQ-2 voltage divider, in series = 18.3 kΩ (an 18 kΩ alone also works) | 1 each | Have |
 | 14 | ~~Resistor 100 kΩ~~ | ~~battery voltage divider~~: **not needed**, the board measures the battery itself (GPIO6) | 0 | — |
 | 15 | Capacitor 100 nF | MQ-2 ADC filter (optional) | 1 | Needed |
 | 16 | SPST slide/toggle switch | ≥ 1 A | 1 | Needed |

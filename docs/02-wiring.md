@@ -2,7 +2,7 @@
 
 Document version: 0.2 (draft) · Date: 2026-11-11
 
-> **Important:** the helmet pins below follow Espressif's **ESP32-C5-DevKitC-1** pinout, which the documentation says matches the Waveshare ESP32-C5-WIFI6-KIT. Check them against the **silkscreen on your board** before soldering. All ESP32 GPIO logic is **3.3 V — never feed 5 V into a GPIO pin**.
+> **Important:** the helmet pins and header order follow **Waveshare's official ESP32-C5-WIFI6-KIT pinout** (board seen from the top, antenna up, USB-C ports down). Left header top to bottom: 3V3, RST, GPIO2, 3, 0, 1, 6, 7, 8, 9, 10, 26, 25, 5V, GND, VBAT. Right header: GND, TX (GPIO11), RX (GPIO12), GPIO24, 23, 15, 27, 4, 5, NC, GPIO28, GND, GPIO14, 13, GND, VBAT. All ESP32 GPIO logic is **3.3 V — never feed 5 V into a GPIO pin**.
 
 ---
 
@@ -69,15 +69,19 @@ Document version: 0.2 (draft) · Date: 2026-11-11
  GND ──────────────► MQ-2 GND
  MQ-2 AO ──[R1 10kΩ]──┬──► GPIO1 (ADC)
                       │
-                   [R2 18kΩ]
+                   [R2 15kΩ]
+                      │
+                   [R3 3.3kΩ]     R2 + R3 in series = 18.3 kΩ
                       │
                      GND
  MQ-2 DO ── not used
 ```
 
-- Voltage at GPIO1 = AO × 18k / (10k + 18k) → 5.0 V becomes **about 3.2 V**, safe for the ESP32.
+- Voltage at GPIO1 = AO × 18.3k / (10k + 18.3k) → 5.0 V becomes **about 3.23 V**, safe for the ESP32.
+- The built helmet uses **15k + 3.3k in series** because no 18k was available (an 18k alone works the same; then set `MQ2_DIVIDER_RATIO` to 28/18).
+- **Before connecting GPIO1**, power the MQ-2 from 5 V and measure the divider's middle point: it must be **≤ about 3.2 V**.
 - Add a **100 nF** capacitor from GPIO1 to GND to reduce noise (optional, recommended).
-- The firmware multiplies the ADC value back (× 28/18) to get the real AO voltage.
+- The firmware multiplies the ADC value back (`MQ2_DIVIDER_RATIO` = 28.3/18.3) to get the real AO voltage.
 
 ### 1.4 MPU6050 (GY-521)
 

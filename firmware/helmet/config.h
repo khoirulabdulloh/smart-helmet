@@ -48,7 +48,7 @@ static const uint8_t WRIST_MAC[6] = {0x90, 0x70, 0x69, 0xFE, 0xA4, 0x58};
 // See docs/02-wiring.md
 #define PIN_I2C_SDA          8
 #define PIN_I2C_SCL          9
-#define PIN_MQ2_AO           1     // ADC1_CH0, through the 10k/18k divider (32 kHz crystal not fitted)
+#define PIN_MQ2_AO           1     // ADC1_CH0, through the 10k / (15k + 3.3k) divider (32 kHz crystal not fitted)
 #define PIN_BATTERY_SENSE    6     // ADC1_CH5, ONBOARD divider: BAT -> R10 200k -> GPIO6 -> R16 100k -> GND
 #define PIN_DHT              4     // matches the built helmet (2026-11-16)
 #define PIN_GPS_RX           24    // to ATGM336H TX
@@ -59,7 +59,7 @@ static const uint8_t WRIST_MAC[6] = {0x90, 0x70, 0x69, 0xFE, 0xA4, 0x58};
 // ---------------------------------------------------------- Hardware options --
 #define BATTERY_SENSE_ENABLED   1      // onboard divider, always fitted on the Waveshare board
 #define BATTERY_DIVIDER_RATIO   3.0f   // (R10 200k + R16 100k) / 100k, from the board schematic
-#define MQ2_DIVIDER_RATIO       (28.0f / 18.0f)  // (10k + 18k) / 18k
+#define MQ2_DIVIDER_RATIO       (28.3f / 18.3f)  // (10k + 15k + 3.3k) / (15k + 3.3k): 5 V -> 3.23 V
 #define MQ2_SUPPLY_VOLT         5.0f
 #define GPS_BAUD                9600
 #define MPU6050_ADDR            0x68
