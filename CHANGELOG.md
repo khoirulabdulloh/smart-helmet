@@ -44,6 +44,8 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 - After the alert retry change, IMPACT alarms appear on the watch immediately (user-reported).
 - OK on the watch card silences/closes the alarm on the helmet; the helmet buzzer now starts immediately with the two-beep pattern (user-reported).
 
+- BPM/SpO2 on the wrist (2026-11-17): the MAX30102 contact is detected and values reach the helmet (flag 0x07 for ~33 s). **Accuracy is not verified and the readings are noisy**: BPM jumped 100 / 107 / 125 / 166 / 187 at rest and SpO2 sat at 100 in 8 of 14 samples. No reference value was recorded, so it is unknown whether the sensor fit or the algorithm is at fault. Left as is.
+
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.
 
