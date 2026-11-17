@@ -48,6 +48,8 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 
 - HEAT_STRESS verified (2026-11-17, hair dryer on the DHT11, peak 47.6 C): active after the heat index stayed >= 41 C for 60 s (value 46.8 C), the card appeared on the watch and OK silenced it on the helmet, and the alarm cleared by itself when the heat index fell to about 40 C (hysteresis 1 C).
 
+- Wrist-raise screen wake tested by the user (2026-11-17): works (user-reported, no log captured).
+
 ### Fixed (watch)
 - FALL countdown on the watch jumped (20 -> 15, stuck at 13, then 9): it only followed ESP-NOW packets, which can be lost. The watch now counts down on its own clock and re-syncs to the helmet only when a new packet differs by 2 s or more.
 
