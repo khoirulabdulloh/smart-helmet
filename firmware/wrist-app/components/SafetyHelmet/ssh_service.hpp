@@ -39,6 +39,7 @@ struct Snapshot {
     uint8_t   alarm_state[ALARM_COUNT] = {};
     int16_t   alarm_value_x10[ALARM_COUNT] = {};
     uint8_t   fall_countdown = 0;
+    uint32_t  fall_countdown_seq = 0;   // +1 for every countdown packet received from the helmet
     uint32_t  alert_seq = 0;            // +1 for every ALERT packet
     uint8_t   last_alert_code = 0;
     uint8_t   last_alert_state = 0;

@@ -223,6 +223,7 @@ void handlePacket(const RxItem &it, uint32_t now)
                 s_snap.alarm_value_x10[a->code] = a->value_x10;
                 if (a->code == ALARM_FALL_DETECTED) {
                     s_snap.fall_countdown = a->countdown;
+                    s_snap.fall_countdown_seq++;
                 }
                 if (a->code == ALARM_SOS && a->state == ALARM_STATE_CLEARED) {
                     s_snap.sos = SosState::Idle;

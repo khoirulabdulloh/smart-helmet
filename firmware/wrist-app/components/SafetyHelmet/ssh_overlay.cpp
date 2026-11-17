@@ -86,8 +86,20 @@ void onImOk(lv_event_t *)
     }
 }
 
+// The helmet only sends the countdown when it changes, and ESP-NOW packets can be lost, so the
+// watch counts down on its own clock and only re-syncs when the helmet is >= 2 s away from it.
+uint32_t s_fall_deadline = 0;
+uint32_t s_fall_seq = 0;      // last countdown packet already compared with the local clock
+uint8_t fallSecondsLeft(uint32_t now)
+{
+    const int32_t ms = (int32_t)(s_fall_deadline - now);
+    return ms <= 0 ? 0 : (uint8_t)((ms + 999) / 1000);
+}
+
 void showFall(uint8_t countdown)
 {
+    s_fall_deadline = lv_tick_get() + (uint32_t)countdown * 1000;
+    s_fall_seq = 0;
     clearRoot(colDanger());
     s_mode = Mode::Fall;
     soundStart(SEV_CRITICAL);
@@ -191,7 +203,13 @@ void tick(lv_timer_t *)
         if (s_mode != Mode::Fall) {
             showFall(snap.fall_countdown);
         } else if (s_countdown) {
-            lv_label_set_text_fmt(s_countdown, "%u", snap.fall_countdown);
+            const uint8_t shown = fallSecondsLeft(now);
+            if (snap.fall_countdown_seq != s_fall_seq &&
+                    (snap.fall_countdown > shown + 1 || snap.fall_countdown + 1 < shown)) {
+                s_fall_deadline = now + (uint32_t)snap.fall_countdown * 1000;   // helmet is the authority
+            }
+            s_fall_seq = snap.fall_countdown_seq;
+            lv_label_set_text_fmt(s_countdown, "%u", fallSecondsLeft(now));
             if (s_ok_label && !snap.fall_cancel_pending &&
                     strcmp(lv_label_get_text(s_ok_label), "I'M OK") != 0) {
                 lv_label_set_text(s_ok_label, "I'M OK");
