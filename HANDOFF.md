@@ -58,7 +58,7 @@ Full details: [docs/01-system-specification.md](docs/01-system-specification.md)
 | Watch app (ESP-IDF, inside factory launcher) | `firmware/wrist-app/` | ✅ Flashed and running. Tested: install next to factory apps, helmet link, helmet → watch Wi-Fi sharing, screen sleep with tap/BOOT/PWR wake, IMU ~1 g. **Untested:** BPM/SpO2 on the wrist, SOS, fall flow, alarm cards, wrist-raise and alarm wake |
 | Server + dashboard + worker web app | `server/` | ✅ Working with the real helmet. 20/20 E2E tests passed before the English translation; **re-run them** |
 | Helmet simulator / E2E test | `server/tools/` | ⚠️ Work, but still contain Indonesian text |
-| Server README | `server/README.md` | ❌ Not written |
+| Server README | `server/README.md` | ✅ Written (2026-11-17) |
 | Standalone Arduino watch sketch | `firmware/wrist/` | ⛔ Superseded, do not flash. Can be deleted |
 | Known log noise | watch | `wifi: Haven't to connect to a suitable AP now!` about once per second while the watch has no Wi-Fi. Harmless |
 | Unexplained | watch | The display went dark once before screen sleep existed (watch kept running). Not seen since |

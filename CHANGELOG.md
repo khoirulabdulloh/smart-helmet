@@ -7,6 +7,8 @@ All notable changes to this project. Dates are YYYY-MM-DD.
 ### Added
 - Helmet serial command **`diag`**: GPS data flow (characters, valid sentences, fix), one forced DHT11 read, raw ADC on the battery and MQ-2 pins, I2C bus scan. Runs inside the sensor task.
 
+- `server/README.md`: install, config, ports, MQTT topics, phone certificate setup, tools, security notes.
+
 ### Changed
 - Helmet pins changed to match the built helmet: **DHT11 → GPIO4**, **GPS RX (ESP TX1) → GPIO23** (was swapped).
 - **Battery level now uses the board's own divider** (BAT → 200k → GPIO6 → 100k, ratio 3.0), found in Waveshare's schematic. The external 100k/100k divider on GPIO5 is no longer needed.
