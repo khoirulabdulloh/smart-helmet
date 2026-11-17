@@ -26,7 +26,7 @@
 #define MQTT_HOST            "10.150.188.138"  // IP of the Control Room server PC (DHCP: may change!)
 #define MQTT_PORT            1883
 #define MQTT_USER            "H001"          // must match "helmets" in server/config.json
-#define MQTT_PASSWORD        "ganti_password_mqtt"
+#define MQTT_PASSWORD        "admin"
 #define MQTT_TOPIC_ROOT      "ssh/helmet/"   // -> ssh/helmet/H001/telemetry, etc.
 
 // Time server (NTP). Use the local server's IP if it runs NTP, or
