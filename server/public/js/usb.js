@@ -100,7 +100,7 @@ function updatePairNote (extra) {
 updatePairNote()
 
 function handleDeviceJson (j) {
-  if (!j.mac) return
+  if (!j.mac || /^[0:]+$/.test(j.mac)) return // a zero address: the device is still starting
   lastStatus = j
   const kind = $('kind').value
   pairState[kind] = j.mac
